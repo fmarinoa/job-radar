@@ -1,6 +1,22 @@
-import { Hello } from '../domains/Hello';
+import { Offer, type OfferPage } from '../domains/Offer';
+import type { OfferFilter } from '../domains/OfferFilter';
+import type { DbRepository } from '../repository/DbRepository';
 import type { Service } from './Service';
 
+interface ServiceImpProps {
+  db: DbRepository;
+}
+
 export class ServiceImp implements Service {
-  hello = (from: string) => Hello.greet(from);
+  constructor(private readonly props: ServiceImpProps) {}
+
+  async createOffers(offers: Offer[]): Promise<Offer[]> {
+    offers.map((o) => o.setPublishedDate());
+    const res = await this.props.db.createOffers(offers);
+    return res.map((r) => new Offer({ id: r.id }));
+  }
+
+  getOffers(filter: OfferFilter): Promise<OfferPage> {
+    return this.props.db.getOffers(filter);
+  }
 }

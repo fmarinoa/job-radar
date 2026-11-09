@@ -20,29 +20,29 @@ El servidor escucha en `AWS_LAMBDA_HTTP_ENDPOINT` (formato `host:port`) o `0.0.0
 
 ## Scripts
 
-| Script | Descripción |
-| --- | --- |
-| `pnpm dev` | Servidor local con recarga |
-| `pnpm build` | Bundle a `dist/index.mjs` |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm lint` / `pnpm format` | Biome check / fix |
-| `pnpm deploy:lambda` | Build + deploy a Lambda |
+| Script                      | Descripción                |
+| --------------------------- | -------------------------- |
+| `pnpm dev`                  | Servidor local con recarga |
+| `pnpm build`                | Bundle a `dist/index.mjs`  |
+| `pnpm typecheck`            | `tsc --noEmit`             |
+| `pnpm lint` / `pnpm format` | Biome check / fix          |
+| `pnpm deploy:lambda`        | Build + deploy a Lambda    |
 
 ## Endpoints
 
-| Método | Ruta | Respuesta |
-| --- | --- | --- |
-| GET | `/hello` | `200` JSON `{ "message": "..." }` |
-| * | otra | `404 Not Found` |
+| Método | Ruta     | Respuesta                         |
+| ------ | -------- | --------------------------------- |
+| GET    | `/hello` | `200` JSON `{ "message": "..." }` |
+| *      | otra     | `404 Not Found`                   |
 
 ## Deploy
 
 `scripts/deploy.sh` acepta variables de entorno:
 
-| Variable | Default |
-| --- | --- |
-| `AWS_PROFILE` | `default` |
-| `AWS_REGION` | `us-east-2` |
+| Variable        | Default         |
+| --------------- | --------------- |
+| `AWS_PROFILE`   | `default`       |
+| `AWS_REGION`    | `us-east-2`     |
 | `FUNCTION_NAME` | `hello-api-dev` |
 
 Argumentos extra se pasan a `aws lambda-web deploy`.

@@ -1,5 +1,7 @@
-import type { Hello } from '../domains/Hello';
+import type { Offer, OfferPage } from '../domains/Offer';
+import type { OfferFilter } from '../domains/OfferFilter';
 
 export interface Service {
-  hello(from: string): Hello;
+  createOffers(offers: Offer[]): Promise<Offer[]>;
+  getOffers(filter: OfferFilter): Promise<OfferPage>;
 }

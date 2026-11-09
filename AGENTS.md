@@ -17,3 +17,4 @@ Ver [ARCHITECTURE.md](ARCHITECTURE.md).
 - `verbatimModuleSyntax` activo: imports solo de tipos deben usar `import type`.
 - Imports relativos sin extensión (resueltos por esbuild/tsx, `module: preserve`).
 - Biome: comillas simples, 2 espacios, organize imports; `dist/` excluido.
+- Commits: Ingles con el siguiente formato `<feat|fix|chore|etc...>(<scope>):<small description>`

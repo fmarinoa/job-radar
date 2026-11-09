@@ -1,13 +1,23 @@
 import http from 'node:http';
 import { controller } from './controllers';
 
+const routes: Record<
+  string,
+  (req: http.IncomingMessage, res: http.ServerResponse) => unknown
+> = {
+  'POST /offers': (req, res) => controller.createOffer(req, res),
+  'GET /offers': (req, res) => controller.getOffers(req, res),
+};
+
 const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
-  if (req.url === '/hello' && req.method === 'GET') {
-    return controller.sayHello(req, res);
-  } else {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not Found');
+  const route = routes[`${req.method} ${req.url?.split('?')[0]}`];
+
+  if (route) {
+    return route(req, res);
   }
+
+  res.writeHead(404, { 'Content-Type': 'text/plain' });
+  res.end('Not Found');
 };
 
 const server = http.createServer(handler);
