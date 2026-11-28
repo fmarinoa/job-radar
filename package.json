@@ -6,7 +6,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "dev": "tsx watch src/serve.ts",
+    "dev": "tsx --env-file=.env --watch src/serve.ts",
     "lint": "biome check",
     "format": "biome check --write",
     "deploy:lambda": "bash scripts/deploy.sh"
@@ -40,6 +40,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "3.1164.0",
     "@aws-sdk/lib-dynamodb": "3.1164.0",
+    "dynalite": "4.0.0",
     "luxon": "3.7.2",
     "zod": "4.6.7"
   }

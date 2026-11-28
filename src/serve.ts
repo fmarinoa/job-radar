@@ -1,5 +1,12 @@
 import http from 'node:http';
+
+import { AWS_LAMBDA_HTTP_ENDPOINT, OFFERS_TABLE_NAME } from '.';
 import { controller } from './controllers';
+import { startDynaliteServer } from './repository/DynaliteServer';
+
+await startDynaliteServer({
+  tableName: OFFERS_TABLE_NAME,
+});
 
 const routes: Record<
   string,
@@ -21,8 +28,6 @@ const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
 };
 
 const server = http.createServer(handler);
+const [host, port] = (AWS_LAMBDA_HTTP_ENDPOINT ?? '0.0.0.0:3000').split(':');
 
-const [host, port] = (
-  process.env.AWS_LAMBDA_HTTP_ENDPOINT ?? '0.0.0.0:3000'
-).split(':');
 server.listen(Number(port), host);

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { setTimeout } from 'node:timers/promises';
 import {
   BatchWriteCommand,
@@ -8,8 +7,10 @@ import {
   QueryCommand,
   type QueryCommandOutput,
 } from '@aws-sdk/lib-dynamodb';
+
 import { Offer, type OfferPage } from '../domains/Offer';
 import type { OfferFilter } from '../domains/OfferFilter';
+import { marshalOffer, unmarshalOffer } from './common';
 import type { DbRepository } from './DbRepository';
 
 // ponytail: no offers before this month, lower it if older ones get loaded
@@ -17,19 +18,15 @@ const FIRST_PUBLISHED_MONTH = 202503;
 
 interface DynamoRepositoryImpProps {
   client: DynamoDBDocumentClient;
-  tableName?: string;
+  tableName: string;
 }
 
 export class DynamoRepositoryImp implements DbRepository {
-  constructor(private readonly props: DynamoRepositoryImpProps) {
-    if (!props.tableName) {
-      throw new Error('Table name is required');
-    }
-  }
+  constructor(private readonly props: DynamoRepositoryImpProps) {}
 
   async createOffers(offers: Offer[]): Promise<Offer[]> {
     const { tableName, client } = this.props;
-    const createdOffers = offers.map((o) => this.marshalOffer(o));
+    const createdOffers = offers.map((o) => marshalOffer(o));
     let pending: BatchWriteCommandInput['RequestItems'] = {
       [tableName as string]: createdOffers.map((item) => ({
         PutRequest: { Item: item },
@@ -45,7 +42,7 @@ export class DynamoRepositoryImp implements DbRepository {
       pending = UnprocessedItems;
     }
 
-    return createdOffers.map((item) => this.unmarshalOffer(item));
+    return createdOffers.map((item) => unmarshalOffer(item));
   }
 
   async getOffers({ limit, nextToken }: OfferFilter): Promise<OfferPage> {
@@ -71,7 +68,7 @@ export class DynamoRepositoryImp implements DbRepository {
             ExclusiveStartKey: key,
           }),
         );
-      items.push(...Items.map((item) => this.unmarshalOffer(item)));
+      items.push(...Items.map((item) => unmarshalOffer(item)));
       key = LastEvaluatedKey;
       // month exhausted, continue with the previous one (202601 -> 202512)
       if (!key) month = month % 100 === 1 ? month - 89 : month - 1;
@@ -84,36 +81,5 @@ export class DynamoRepositoryImp implements DbRepository {
           ? Buffer.from(JSON.stringify({ month, key })).toString('base64url')
           : undefined,
     };
-  }
-
-  private marshalOffer(offer: Offer) {
-    const { publishedHowLongHours, ...rest } = offer;
-    return {
-      ...rest,
-      id: randomUUID(),
-      creationDate: Date.now(),
-    };
-  }
-
-  // biome-ignore lint/suspicious/noExplicitAny: raw DynamoDB item
-  private unmarshalOffer(item: any) {
-    return new Offer({
-      id: item.id,
-      title: item.title,
-      description: item.description,
-      link: item.link,
-      location: item.location,
-      publishedDate: item.publishedDate,
-      publishedMonth: item.publishedMonth,
-      creationDate: item.creationDate,
-      employer: {
-        name: item.employer.name,
-        linkProfile: item.employer.linkProfile,
-      },
-      recruiter: {
-        name: item.recruiter.name,
-        linkProfile: item.recruiter.linkProfile,
-      },
-    });
   }
 }

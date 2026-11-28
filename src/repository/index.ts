@@ -1,12 +1,8 @@
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { DynamoRepositoryImp } from './DynamoRepositoryImp';
+import { IS_DYNALITE_ENABLED, OFFERS_TABLE_NAME, PROVIDER_DB } from '..';
+import { createDbRepository } from './DbRepositoryFactory';
 
-export const dbRepository = new DynamoRepositoryImp({
-  client: DynamoDBDocumentClient.from(new DynamoDBClient({}), {
-    marshallOptions: {
-      removeUndefinedValues: true,
-    },
-  }),
-  tableName: process.env.OFFERS_TABLE_NAME,
+export const dbRepository = createDbRepository({
+  provider: PROVIDER_DB,
+  tableName: OFFERS_TABLE_NAME,
+  dynaliteEnabled: IS_DYNALITE_ENABLED,
 });

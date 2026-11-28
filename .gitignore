@@ -35,3 +35,6 @@ coverage/
 .vscode/
 *.swp
 *.swo
+
+# BD local
+data
