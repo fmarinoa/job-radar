@@ -9,6 +9,10 @@ const config = {
   format: 'esm',
   minify: true,
   legalComments: 'none',
+  // ESM bundle: CJS deps (AWS SDK) call require('node:*'), which esbuild can't resolve in ESM
+  banner: {
+    js: "import { createRequire } from 'node:module';const require = createRequire(import.meta.url);",
+  },
   outfile: join(process.env.INIT_CWD ?? process.cwd(), 'dist/index.mjs'),
 };
 
