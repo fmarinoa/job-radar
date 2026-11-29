@@ -2,8 +2,8 @@
 
 Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*`):
 
-| Paquete                  | Carpeta         | Rol                                            |
-| ------------------------ | --------------- | ---------------------------------------------- |
+| Paquete               | Carpeta         | Rol                                            |
+| --------------------- | --------------- | ---------------------------------------------- |
 | `@offers-api/backend` | `apps/backend/` | Servidor HTTP; `pnpm build` genera `dist/`.    |
 | `@offers-api/infra`   | `apps/infra/`   | App AWS CDK; empaqueta `dist/` como el código. |
 
@@ -35,12 +35,13 @@ Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se gen
 
 ## Infraestructura
 
-`apps/infra/` es una aplicación AWS CDK (`bin/app.ts` → `LambdaWebStack` en `lib/lambda-web-stack.ts`). `ENVIRONMENT` (`dev` o `prod`, obligatoria) elige el stack `LambdaWebStackDev` / `LambdaWebStackProd`, que despliega:
+`apps/infra/` es una aplicación AWS CDK. `bin/app.ts` valida `ENVIRONMENT` (`dev` o `prod`, obligatoria) y crea `LambdaWebStack` (`lib/LambdaWebStack.ts`) como `LambdaWebStackDev` / `LambdaWebStackProd`. El stack solo compone los constructs de `lib/constructs/`, uno por archivo:
 
-- Tabla DynamoDB `OffersDev` / `OffersProd`: clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
-- Lambda Web Function `OffersLambdaDev` / `OffersLambdaProd`, Node.js 24, con el código de `dist/` y `PROVIDER_DB=dynamo`. Su rol recibe permisos de lectura/escritura sobre la tabla.
+- `dynamodb/OffersTable.ts`: tabla `OffersDev` / `OffersProd`, clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
+- `logs/WebFunctionLogGroup.ts`: log group `/aws/lambda/web/<función>`, retención de 1 mes y `RemovalPolicy.DESTROY`.
+- `lambda/OffersWebFunction.ts`: Lambda Web Function `OffersLambdaDev` / `OffersLambdaProd`, Node.js 24, con el código de `dist/`, `PROVIDER_DB=dynamo` y permisos de lectura/escritura sobre la tabla. El endpoint se llama como el ambiente (`dev` o `prod`).
 
-La salida `WebFunctionEndpoint` expone la URL pública. `pnpm deploy:lambda` (`scripts/deploy.sh dev`, local) y GitHub Actions (`.github/workflows/deploy.yml`, `ENVIRONMENT=prod`) compilan el backend y ejecutan `cdk deploy` dentro de `apps/infra/`.
+La salida `WebFunctionEndpoint` expone la URL pública. Para ver logs: `aws logs tail /aws/lambda/web/OffersLambdaDev --follow`. `pnpm deploy:lambda` (`scripts/deploy.sh dev`, local) y GitHub Actions (`.github/workflows/deploy.yml`, `ENVIRONMENT=prod`, rol OIDC en el secret `AWS_ROLE_ARN`) compilan el backend y ejecutan `cdk deploy` dentro de `apps/infra/`.
 
 ## Configuración y ejecución
 

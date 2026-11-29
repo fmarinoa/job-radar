@@ -4,8 +4,8 @@ Servidor HTTP con `node:http` (sin framework), empaquetado con esbuild en un ún
 
 ## Estructura
 
-| Carpeta         | Paquete                  | Contenido                                 |
-| --------------- | ------------------------ | ----------------------------------------- |
+| Carpeta         | Paquete               | Contenido                                 |
+| --------------- | --------------------- | ----------------------------------------- |
 | `apps/backend/` | `@offers-api/backend` | Servidor HTTP (dominio, servicios, repos) |
 | `apps/infra/`   | `@offers-api/infra`   | Stack AWS CDK (DynamoDB + Web Function)   |
 
