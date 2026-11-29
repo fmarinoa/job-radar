@@ -4,8 +4,8 @@ Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*`):
 
 | Paquete                  | Carpeta         | Rol                                            |
 | ------------------------ | --------------- | ---------------------------------------------- |
-| `@lambda-web-fn/backend` | `apps/backend/` | Servidor HTTP; `pnpm build` genera `dist/`.    |
-| `@lambda-web-fn/infra`   | `apps/infra/`   | App AWS CDK; empaqueta `dist/` como el código. |
+| `@offers-api/backend` | `apps/backend/` | Servidor HTTP; `pnpm build` genera `dist/`.    |
+| `@offers-api/infra`   | `apps/infra/`   | App AWS CDK; empaqueta `dist/` como el código. |
 
 La raíz comparte las herramientas comunes: Biome, TypeScript y `@types/node`. Ambos paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/` y `data/` son relativas a `apps/backend/`; `dist/` está en la raíz.
 

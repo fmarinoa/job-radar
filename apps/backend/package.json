@@ -1,5 +1,5 @@
 {
-  "name": "@lambda-web-fn/backend",
+  "name": "@offers-api/backend",
   "version": "1.0.0",
   "private": true,
   "type": "module",

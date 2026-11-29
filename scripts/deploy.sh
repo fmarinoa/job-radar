@@ -8,4 +8,4 @@ OFFERS_TABLE_NAME="${OFFERS_TABLE_NAME:-Offers}"
 
 rm -rf dist
 pnpm build
-pnpm --filter @lambda-web-fn/infra exec cdk deploy --require-approval never "$@"
+pnpm --filter @offers-api/infra exec cdk deploy --require-approval never "$@"

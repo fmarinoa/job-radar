@@ -1,5 +1,5 @@
 {
-  "name": "@lambda-web-fn/infra",
+  "name": "@offers-api/infra",
   "version": "1.0.0",
   "private": true,
   "type": "module",
