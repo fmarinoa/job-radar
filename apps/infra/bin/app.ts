@@ -9,14 +9,16 @@ const Environments = {
 type Environment = (typeof Environments)[keyof typeof Environments];
 const isValidEnvironment = (environment?: string): environment is Environment =>
   Object.values(Environments).includes(environment as Environment);
-const environmentNameMap : Map<Environment, string> = new Map([
+const environmentNameMap: Map<Environment, string> = new Map([
   [Environments.DEV, 'Dev'],
   [Environments.PROD, 'Prod'],
 ]);
 
 const environment = process.env.ENVIRONMENT;
 if (!isValidEnvironment(environment)) {
-  throw new Error(`ENVIRONMENT must be: ${Object.values(Environments).join(', ')}, got '${environment}'`);
+  throw new Error(
+    `ENVIRONMENT must be: ${Object.values(Environments).join(', ')}, got '${environment}'`,
+  );
 }
 
 const suffix = environmentNameMap.get(environment);
