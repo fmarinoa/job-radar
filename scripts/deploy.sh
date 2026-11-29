@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+ENVIRONMENT="${1:?usage: deploy.sh <dev|prod> [cdk args]}"
+shift
+export ENVIRONMENT
 export AWS_PROFILE="${AWS_PROFILE:-default}"
 export AWS_REGION="${AWS_REGION:-us-east-2}"
-FUNCTION_NAME="${FUNCTION_NAME:-hello-api-dev}"
-OFFERS_TABLE_NAME="${OFFERS_TABLE_NAME:-Offers}"
 
 rm -rf dist
 pnpm build

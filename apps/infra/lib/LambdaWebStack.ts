@@ -7,6 +7,7 @@ import type { Construct } from 'constructs';
 export interface LambdaWebStackProps extends StackProps {
   readonly functionName: string;
   readonly offersTableName: string;
+  readonly endpointName: string;
 }
 
 export class LambdaWebStack extends Stack {
@@ -44,6 +45,7 @@ export class LambdaWebStack extends Stack {
       ),
       entryPoint: 'index.mjs',
       defaultEndpointAuth: lambda.WebFunctionAuthType.APPLICATION_MANAGED,
+      defaultEndpoint: { endpointName: props.endpointName },
       environment: {
         PROVIDER_DB: 'dynamo',
         OFFERS_TABLE_NAME: offersTable.tableName,

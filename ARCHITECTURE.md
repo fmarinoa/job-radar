@@ -35,12 +35,12 @@ Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se gen
 
 ## Infraestructura
 
-`apps/infra/` es una aplicación AWS CDK (`bin/app.ts` → `LambdaWebStack` en `lib/lambda-web-stack.ts`) que despliega en el mismo stack:
+`apps/infra/` es una aplicación AWS CDK (`bin/app.ts` → `LambdaWebStack` en `lib/lambda-web-stack.ts`). `ENVIRONMENT` (`dev` o `prod`, obligatoria) elige el stack `LambdaWebStackDev` / `LambdaWebStackProd`, que despliega:
 
-- Tabla DynamoDB `OFFERS_TABLE_NAME` (default `Offers`): clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
-- Lambda Web Function `FUNCTION_NAME` (default `hello-api-dev`), Node.js 24, con el código de `dist/` y `PROVIDER_DB=dynamo`. Su rol recibe permisos de lectura/escritura sobre la tabla.
+- Tabla DynamoDB `OffersDev` / `OffersProd`: clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
+- Lambda Web Function `OffersLambdaDev` / `OffersLambdaProd`, Node.js 24, con el código de `dist/` y `PROVIDER_DB=dynamo`. Su rol recibe permisos de lectura/escritura sobre la tabla.
 
-La salida `WebFunctionEndpoint` expone la URL pública. `pnpm deploy:lambda` (`scripts/deploy.sh`) y GitHub Actions (`.github/workflows/deploy.yml`) compilan el backend y ejecutan `cdk deploy` dentro de `apps/infra/`.
+La salida `WebFunctionEndpoint` expone la URL pública. `pnpm deploy:lambda` (`scripts/deploy.sh dev`, local) y GitHub Actions (`.github/workflows/deploy.yml`, `ENVIRONMENT=prod`) compilan el backend y ejecutan `cdk deploy` dentro de `apps/infra/`.
 
 ## Configuración y ejecución
 
