@@ -2,12 +2,12 @@
 
 Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*`):
 
-| Paquete                  | Carpeta         | Rol                                                         |
-| ------------------------ | --------------- | ----------------------------------------------------------- |
-| `@lambda-web-fn/backend` | `apps/backend/` | Servidor HTTP; `pnpm build` genera `apps/backend/dist/`.    |
-| `@lambda-web-fn/infra`   | `apps/infra/`   | App AWS CDK; empaqueta `apps/backend/dist/` como el código. |
+| Paquete                  | Carpeta         | Rol                                            |
+| ------------------------ | --------------- | ---------------------------------------------- |
+| `@lambda-web-fn/backend` | `apps/backend/` | Servidor HTTP; `pnpm build` genera `dist/`.    |
+| `@lambda-web-fn/infra`   | `apps/infra/`   | App AWS CDK; empaqueta `dist/` como el código. |
 
-La raíz comparte las herramientas comunes: Biome, TypeScript y `@types/node`. Ambos paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/`, `dist/` y `data/` de este documento son relativas a `apps/backend/`.
+La raíz comparte las herramientas comunes: Biome, TypeScript y `@types/node`. Ambos paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/` y `data/` son relativas a `apps/backend/`; `dist/` está en la raíz.
 
 Servidor HTTP con `node:http` y router manual, sin framework. La aplicación se compila como un bundle ESM para Node.js 24 en `dist/index.mjs`; `src/serve.ts` es el punto de entrada y no exporta un handler de Lambda.
 
@@ -38,7 +38,7 @@ Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se gen
 `apps/infra/` es una aplicación AWS CDK (`bin/app.ts` → `LambdaWebStack` en `lib/lambda-web-stack.ts`) que despliega en el mismo stack:
 
 - Tabla DynamoDB `OFFERS_TABLE_NAME` (default `Offers`): clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
-- Lambda Web Function `FUNCTION_NAME` (default `hello-api-dev`), Node.js 24, con el código de `apps/backend/dist/` y `PROVIDER_DB=dynamo`. Su rol recibe permisos de lectura/escritura sobre la tabla.
+- Lambda Web Function `FUNCTION_NAME` (default `hello-api-dev`), Node.js 24, con el código de `dist/` y `PROVIDER_DB=dynamo`. Su rol recibe permisos de lectura/escritura sobre la tabla.
 
 La salida `WebFunctionEndpoint` expone la URL pública. `pnpm deploy:lambda` (`scripts/deploy.sh`) y GitHub Actions (`.github/workflows/deploy.yml`) compilan el backend y ejecutan `cdk deploy` dentro de `apps/infra/`.
 

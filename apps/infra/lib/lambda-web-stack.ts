@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { CfnOutput, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
@@ -40,7 +40,7 @@ export class LambdaWebStack extends Stack {
       webFunctionName: props.functionName,
       runtime: lambda.WebFunctionRuntime.NODEJS_24_X,
       code: lambda.WebFunctionCode.fromAssetToManagedBucket(
-        fileURLToPath(new URL('../../backend/dist', import.meta.url)),
+        join(process.env.INIT_CWD ?? process.cwd(), 'dist'),
       ),
       entryPoint: 'index.mjs',
       defaultEndpointAuth: lambda.WebFunctionAuthType.APPLICATION_MANAGED,

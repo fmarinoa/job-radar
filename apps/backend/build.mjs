@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { build } from 'esbuild';
 
 const config = {
@@ -8,7 +9,7 @@ const config = {
   format: 'esm',
   minify: true,
   legalComments: 'none',
-  outfile: 'dist/index.mjs',
+  outfile: join(process.env.INIT_CWD ?? process.cwd(), 'dist/index.mjs'),
 };
 
 await build(config);
