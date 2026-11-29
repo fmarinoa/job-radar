@@ -1,51 +1,66 @@
 # lambda-web-fn
 
-Servidor HTTP mínimo con `node:http` (sin framework ni dependencias runtime), empaquetado con esbuild en un único `dist/index.mjs` y desplegado en AWS Lambda vía `aws lambda-web deploy`.
+Servidor HTTP con `node:http` (sin framework), empaquetado con esbuild en un único `apps/backend/dist/index.mjs` y desplegado con AWS CDK como Lambda Web Function.
+
+## Estructura
+
+| Carpeta         | Paquete                  | Contenido                                 |
+| --------------- | ------------------------ | ----------------------------------------- |
+| `apps/backend/` | `@lambda-web-fn/backend` | Servidor HTTP (dominio, servicios, repos) |
+| `apps/infra/`   | `@lambda-web-fn/infra`   | Stack AWS CDK (DynamoDB + Web Function)   |
+
+La raíz comparte Biome, TypeScript y `@types/node` (`tsconfig.base.json`).
 
 ## Requisitos
 
 - Node >= 24
 - pnpm 12.18.0
-- AWS CLI con credenciales configuradas (solo para deploy)
+- Credenciales AWS configuradas para CDK (solo para deploy)
 
 ## Uso
 
 ```bash
 pnpm install
+cp apps/backend/.env.example apps/backend/.env
 pnpm dev          # tsx watch en http://localhost:3000
-curl localhost:3000/hello
+curl localhost:3000/offers
 ```
 
-El servidor escucha en `AWS_LAMBDA_HTTP_ENDPOINT` (formato `host:port`) o `0.0.0.0:3000` por defecto.
+El servidor escucha en `AWS_LAMBDA_HTTP_ENDPOINT` (formato `host:port`) o `0.0.0.0:3000` por defecto. Con `PROVIDER_DB=file` persiste en `apps/backend/data/`; con `PROVIDER_DB=dynamo` usa la tabla real de la cuenta AWS configurada.
 
 ## Scripts
 
-| Script                      | Descripción                |
-| --------------------------- | -------------------------- |
-| `pnpm dev`                  | Servidor local con recarga |
-| `pnpm build`                | Bundle a `dist/index.mjs`  |
-| `pnpm typecheck`            | `tsc --noEmit`             |
-| `pnpm lint` / `pnpm format` | Biome check / fix          |
-| `pnpm deploy:lambda`        | Build + deploy a Lambda    |
+| Script                      | Descripción                                     |
+| --------------------------- | ----------------------------------------------- |
+| `pnpm dev`                  | Servidor local con recarga                      |
+| `pnpm build`                | Bundle a `apps/backend/dist/index.mjs`          |
+| `pnpm typecheck`            | `tsc --noEmit` en todos los paquetes            |
+| `pnpm infra:synth`          | Synthesizes the CDK stack                       |
+| `pnpm infra:diff`           | Shows infrastructure changes                    |
+| `pnpm infra:deploy`         | Deploys the CDK stack                           |
+| `pnpm lint` / `pnpm format` | Biome check / fix                               |
+| `pnpm deploy:lambda`        | Build + deploy DynamoDB and Lambda Web Function |
 
 ## Endpoints
 
-| Método | Ruta     | Respuesta                         |
-| ------ | -------- | --------------------------------- |
-| GET    | `/hello` | `200` JSON `{ "message": "..." }` |
-| *      | otra     | `404 Not Found`                   |
+| Método | Ruta      | Respuesta                         |
+| ------ | --------- | --------------------------------- |
+| POST   | `/offers` | `201` oferta creada / `400` error |
+| GET    | `/offers` | `200` página de ofertas / `400`   |
+| *      | otra      | `404 Not Found`                   |
 
 ## Deploy
 
-`scripts/deploy.sh` acepta variables de entorno:
+`scripts/deploy.sh` compila el bundle y despliega el stack CDK:
 
-| Variable        | Default         |
-| --------------- | --------------- |
-| `AWS_PROFILE`   | `default`       |
-| `AWS_REGION`    | `us-east-2`     |
-| `FUNCTION_NAME` | `hello-api-dev` |
+| Variable            | Default         |
+| ------------------- | --------------- |
+| `AWS_PROFILE`       | `default`       |
+| `AWS_REGION`        | `us-east-2`     |
+| `FUNCTION_NAME`     | `hello-api-dev` |
+| `OFFERS_TABLE_NAME` | `Offers`        |
 
-Argumentos extra se pasan a `aws lambda-web deploy`.
+Configura las credenciales de AWS y ejecuta `pnpm --filter @lambda-web-fn/infra exec cdk bootstrap` para la cuenta y región antes del primer despliegue. El stack provisiona DynamoDB y el Lambda Web Function; `pnpm infra:deploy` también compila el bundle.
 
 ```bash
 FUNCTION_NAME=hello-api-prod pnpm deploy:lambda

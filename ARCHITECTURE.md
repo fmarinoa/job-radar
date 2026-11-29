@@ -1,5 +1,14 @@
 # Arquitectura
 
+Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*`):
+
+| Paquete                  | Carpeta         | Rol                                                         |
+| ------------------------ | --------------- | ----------------------------------------------------------- |
+| `@lambda-web-fn/backend` | `apps/backend/` | Servidor HTTP; `pnpm build` genera `apps/backend/dist/`.    |
+| `@lambda-web-fn/infra`   | `apps/infra/`   | App AWS CDK; empaqueta `apps/backend/dist/` como el código. |
+
+La raíz comparte las herramientas comunes: Biome, TypeScript y `@types/node`. Ambos paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/`, `dist/` y `data/` de este documento son relativas a `apps/backend/`.
+
 Servidor HTTP con `node:http` y router manual, sin framework. La aplicación se compila como un bundle ESM para Node.js 24 en `dist/index.mjs`; `src/serve.ts` es el punto de entrada y no exporta un handler de Lambda.
 
 ## Capas
@@ -10,36 +19,42 @@ El repo sigue Domain-Driven Design (DDD): el dominio es el centro y las demás c
 | -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Domain         | `src/domains/`                     | Entidades (`Offer`, `Employer`, `Recruiter`, `OfferFilter`) con reglas de negocio y validación (zod). Sin dependencias de infraestructura. |
 | Application    | `src/services/`                    | Casos de uso. `Service` es la interfaz; `ServiceImp` orquesta dominio y repositorio.                                                       |
-| Infrastructure | `src/repository/`                  | `DbRepository` es el puerto; `DynamoRepositoryImp` y `FileRepositoryImp` son adaptadores DynamoDB y JSONL. `DbRepositoryFactory` elige el adaptador. |
+| Infrastructure | `src/repository/`                  | `DbRepository` es el puerto; sus adaptadores gestionan DynamoDB y JSONL.                                                                   |
 | Interface      | `src/controllers/`, `src/serve.ts` | Entrada HTTP: parsea la request, construye entidades de dominio y delega al servicio.                                                      |
 
 Cada capa de composición (`src/repository/`, `src/services/` y `src/controllers/`) exporta una instancia singleton desde su `index.ts`. Los controllers y servicios dependen de interfaces, no de implementaciones concretas de las capas inferiores.
 
 ## Persistencia
 
-`PROVIDER_DB` selecciona el repositorio:
+`PROVIDER_DB` selecciona el repositorio en `src/repository/DbRepositoryFactory.ts`:
 
-- `file`: `FileRepositoryImp` guarda ofertas como JSON Lines en `data/filesystem/<OFFERS_TABLE_NAME>.jsonl`. Crea el directorio si hace falta y serializa las operaciones de lectura/escritura dentro del proceso. Al consultar, ordena por fecha de publicación descendente y usa un token opaco base64url para paginar.
-- `dynamo`: `DynamoRepositoryImp` usa AWS SDK v3 y la tabla indicada por `OFFERS_TABLE_NAME`. El factory configura el cliente para omitir valores `undefined` al serializar.
+- `file`: `FileRepositoryImp` guarda ofertas como JSON Lines en `data/filesystem/<OFFERS_TABLE_NAME>.jsonl`, relativo al directorio de trabajo (`apps/backend/` con `pnpm dev`). Crea el directorio si hace falta y serializa las operaciones de lectura/escritura dentro del proceso. Al consultar, ordena por fecha de publicación descendente y usa un token opaco base64url para paginar.
+- `dynamo`: `DynamoRepositoryImp` usa AWS SDK v3 con la configuración por defecto del SDK (credenciales y región del entorno) y la tabla indicada por `OFFERS_TABLE_NAME`. El cliente omite valores `undefined` al serializar. No hay DynamoDB simulado: en local apunta a la tabla real de la cuenta configurada.
 
 Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se genera un UUID y `creationDate`; al leer se reconstruye la entidad `Offer`.
 
-Para desarrollo local con DynamoDB, `START_DYNALITE=true` inicia Dynalite antes de que el servidor HTTP acepte conexiones. Dynalite escucha en `localhost:4567`, guarda sus datos en `data/dynalite/<OFFERS_TABLE_NAME>` y el cliente apunta a ese endpoint con credenciales locales ficticias. La opción solo se activa cuando `PROVIDER_DB=dynamo`.
+## Infraestructura
+
+`apps/infra/` es una aplicación AWS CDK (`bin/app.ts` → `LambdaWebStack` en `lib/lambda-web-stack.ts`) que despliega en el mismo stack:
+
+- Tabla DynamoDB `OFFERS_TABLE_NAME` (default `Offers`): clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
+- Lambda Web Function `FUNCTION_NAME` (default `hello-api-dev`), Node.js 24, con el código de `apps/backend/dist/` y `PROVIDER_DB=dynamo`. Su rol recibe permisos de lectura/escritura sobre la tabla.
+
+La salida `WebFunctionEndpoint` expone la URL pública. `pnpm deploy:lambda` (`scripts/deploy.sh`) y GitHub Actions (`.github/workflows/deploy.yml`) compilan el backend y ejecutan `cdk deploy` dentro de `apps/infra/`.
 
 ## Configuración y ejecución
 
-Las variables de entorno están declaradas en `src/env.d.ts`:
+Las variables de entorno del backend están declaradas en `src/env.d.ts`:
 
 - `PROVIDER_DB`: `file` o `dynamo`.
-- `OFFERS_TABLE_NAME`: nombre lógico de la tabla y base para las rutas de persistencia local.
+- `OFFERS_TABLE_NAME`: nombre de la tabla y base para el archivo JSONL local.
 - `AWS_LAMBDA_HTTP_ENDPOINT`: dirección `host:puerto` del servidor HTTP; si falta, usa `0.0.0.0:3000`.
-- `START_DYNALITE`: `true` para iniciar Dynalite con el proveedor `dynamo`.
 
-`.env.example` muestra una configuración local con DynamoDB simulado. `pnpm dev` carga `.env` y ejecuta `src/serve.ts` en modo watch. `pnpm build` produce `dist/index.mjs`.
+`.env.example` muestra una configuración local. `pnpm dev` carga `apps/backend/.env` y ejecuta `src/serve.ts` en modo watch. `pnpm build` produce `dist/index.mjs`.
 
 ## Flujo de una request
 
-1. `src/serve.ts` inicia Dynalite si está habilitado y configura el router por método y path. Actualmente expone `POST /offers` y `GET /offers`; ignora el query string al buscar la ruta y responde 404 `text/plain` si no encuentra coincidencia.
+1. `src/serve.ts` configura el router por método y path. Actualmente expone `POST /offers` y `GET /offers`; ignora el query string al buscar la ruta y responde 404 `text/plain` si no encuentra coincidencia.
 2. `src/controllers/Controller.ts` procesa la request, construye las entidades y escribe la respuesta en `ServerResponse`.
 3. `src/services/ServiceImp.ts` implementa los casos de uso y delega persistencia al puerto `DbRepository`.
 4. El repositorio seleccionado crea o consulta ofertas y devuelve el resultado al servicio.

@@ -12,6 +12,7 @@ Ver [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Convenciones
 
+- Monorepo pnpm: `apps/backend` (servidor) y `apps/infra` (CDK). Dependencias por paquete (`pnpm --filter <pkg> add`); la raíz solo tiene Biome, TypeScript y `@types/node`.
 - `.npmrc` tiene `save-exact=true`: las dependencias se fijan sin `^`.
 - `pnpm-workspace.yaml` (`allowBuilds`) solo permite scripts de build de `esbuild`; una dependencia nueva con postinstall necesita agregarse ahí.
 - `verbatimModuleSyntax` activo: imports solo de tipos deben usar `import type`.

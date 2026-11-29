@@ -3,20 +3,17 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
 import type { DbRepository } from './DbRepository';
-import { dynaliteConfig } from './DynaliteServer';
 import { DynamoRepositoryImp } from './DynamoRepositoryImp';
 import { FileRepositoryImp } from './FileRepositoryImp';
 
 export interface DbRepositoryFactoryProps {
   provider: 'file' | 'dynamo';
   tableName: string;
-  dynaliteEnabled?: boolean;
 }
 
 export const createDbRepository = ({
   provider,
   tableName,
-  dynaliteEnabled,
 }: DbRepositoryFactoryProps): DbRepository => {
   switch (provider) {
     case 'file':
@@ -25,14 +22,11 @@ export const createDbRepository = ({
       });
     case 'dynamo':
       return new DynamoRepositoryImp({
-        client: DynamoDBDocumentClient.from(
-          new DynamoDBClient(dynaliteEnabled ? dynaliteConfig : {}),
-          {
-            marshallOptions: {
-              removeUndefinedValues: true,
-            },
+        client: DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+          marshallOptions: {
+            removeUndefinedValues: true,
           },
-        ),
+        }),
         tableName,
       });
     default:

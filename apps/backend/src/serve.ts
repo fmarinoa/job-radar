@@ -1,12 +1,7 @@
 import http from 'node:http';
 
-import { AWS_LAMBDA_HTTP_ENDPOINT, OFFERS_TABLE_NAME } from '.';
+import { AWS_LAMBDA_HTTP_ENDPOINT } from '.';
 import { controller } from './controllers';
-import { startDynaliteServer } from './repository/DynaliteServer';
-
-await startDynaliteServer({
-  tableName: OFFERS_TABLE_NAME,
-});
 
 const routes: Record<
   string,

@@ -1,12 +1,15 @@
 {
   "name": "lambda-web-fn",
   "version": "1.0.0",
+  "private": true,
   "description": "",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "node build.mjs",
-    "typecheck": "tsc --noEmit",
-    "dev": "tsx --env-file=.env --watch src/serve.ts",
+    "build": "pnpm --filter @lambda-web-fn/backend build",
+    "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @lambda-web-fn/backend dev",
+    "infra:synth": "pnpm build && pnpm --filter @lambda-web-fn/infra synth",
+    "infra:diff": "pnpm build && pnpm --filter @lambda-web-fn/infra diff",
+    "infra:deploy": "pnpm build && pnpm --filter @lambda-web-fn/infra deploy",
     "lint": "biome check",
     "format": "biome check --write",
     "deploy:lambda": "bash scripts/deploy.sh"
@@ -31,17 +34,7 @@
   "type": "module",
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
-    "@types/luxon": "3.7.6",
     "@types/node": "26.6.6",
-    "esbuild": "0.28.2",
-    "tsx": "4.23.15",
     "typescript": "7.0.2"
-  },
-  "dependencies": {
-    "@aws-sdk/client-dynamodb": "3.1164.0",
-    "@aws-sdk/lib-dynamodb": "3.1164.0",
-    "dynalite": "4.0.0",
-    "luxon": "3.7.2",
-    "zod": "4.6.7"
   }
 }

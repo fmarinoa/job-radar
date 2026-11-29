@@ -1,0 +1,2 @@
+export const { AWS_LAMBDA_HTTP_ENDPOINT, PROVIDER_DB, OFFERS_TABLE_NAME } =
+  process.env;

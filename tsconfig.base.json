@@ -9,6 +9,5 @@
     "strictPropertyInitialization": false,
     "noEmit": true,
     "skipLibCheck": true
-  },
-  "include": ["src"]
+  }
 }
