@@ -12,7 +12,8 @@
     "infra:deploy": "pnpm build && pnpm --filter @offers-api/infra deploy",
     "lint": "biome check",
     "format": "biome check --write",
-    "deploy:lambda": "bash scripts/deploy.sh dev"
+    "deploy:lambda": "bash scripts/deploy.sh dev",
+    "actions:update": "bash scripts/update-actions.sh"
   },
   "keywords": [],
   "author": {
