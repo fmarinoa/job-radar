@@ -9,11 +9,13 @@
     "dev": "pnpm --filter @offers-api/backend dev",
     "infra:synth": "pnpm build && pnpm --filter @offers-api/infra synth",
     "infra:diff": "pnpm build && pnpm --filter @offers-api/infra diff",
-    "infra:deploy": "pnpm build && pnpm --filter @offers-api/infra deploy",
+    "infra:deploy": "pnpm build && pnpm --filter @offers-api/infra run deploy",
     "lint": "biome check",
     "format": "biome check --write",
     "deploy:lambda": "bash scripts/deploy.sh dev",
-    "actions:update": "bash scripts/update-actions.sh"
+    "actions:update": "bash scripts/update-actions.sh",
+    "token:generate": "bash scripts/generate-token.sh",
+    "client:key": "bash scripts/set-client-key.sh"
   },
   "keywords": [],
   "author": {

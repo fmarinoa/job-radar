@@ -35,7 +35,7 @@ Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se gen
 
 ## Infraestructura
 
-`apps/infra/` es una aplicación AWS CDK. `bin/app.ts` valida `ENVIRONMENT` (`dev` o `prod`, obligatoria) y crea `LambdaWebStack` (`lib/LambdaWebStack.ts`) como `LambdaWebStackDev` / `LambdaWebStackProd`. El stack solo compone los constructs de `lib/constructs/`, uno por archivo:
+`apps/infra/` es una aplicación AWS CDK. `bin/app.ts` importa `lib/config/` (`environment.ts` valida `ENVIRONMENT`, `dev` o `prod`, obligatoria; `clients.ts` valida las apps cliente) y crea `LambdaWebStack` (`lib/LambdaWebStack.ts`) como `LambdaWebStackDev` / `LambdaWebStackProd`. El stack solo compone los constructs de `lib/constructs/`, uno por archivo:
 
 - `dynamodb/OffersTable.ts`: tabla `OffersDev` / `OffersProd`, clave primaria `id`, GSI `publishedMonthIndex` sobre `publishedMonth` y `publishedDate`, `PAY_PER_REQUEST` y `RemovalPolicy.RETAIN`.
 - `logs/WebFunctionLogGroup.ts`: log group `/aws/lambda/web/<función>`, retención de 1 mes y `RemovalPolicy.DESTROY`.
@@ -49,13 +49,14 @@ Las variables de entorno del backend están declaradas en `src/env.d.ts`:
 
 - `PROVIDER_DB`: `file` o `dynamo`.
 - `OFFERS_TABLE_NAME`: nombre de la tabla y base para el archivo JSONL local.
+- `API_CLIENTS` (runtime del backend): JSON `[{"name":"<app>","hash":"sha256:<hex del token>","expirationDate":<epoch millis>}]`, una entrada por aplicación. `serve.ts` responde 401 JSON a toda request sin un Bearer que coincida (compara con `timingSafeEqual`), registra `client='<app>'` en cada request y, si la variable falta, todo da 401. En CDK no se escribe a mano: `apps/infra/lib/config/clients.ts` arma el JSON desde la lista `apps/infra/lib/config/clients.json` (con `expirationDate` ISO 8601, que CDK convierte a epoch millis para el backend; si ya venció el synth y el deploy lo registran con `[WARN]` pero lo mantienen, y el backend responde 401 y loguea `token expired` al vencer) leyendo `API_KEY_HASH_<NOMBRE>` por app (hoy `API_KEY_HASH_SCRAPER`, secret de GitHub del mismo nombre) y valida en el synth que sea `sha256:<hex>`. Generar un token: `pnpm client:key <nombre>` (token `ofk_` + 32 bytes base64url, hash `sha256:<hex>`): guarda el hash en el secret `API_KEY_HASH_<NOMBRE>` de este repo con `gh` y copia el token al portapapeles, sin imprimirlo; el token va solo a la app cliente. `pnpm token:generate` solo imprime ambos, para deploys locales. Para sumar una app: agregar `{ "name", "expirationDate" }` a `clients.json` y su secret; para revocar, quitarla; ambos requieren redeploy. En local, `apps/infra/lib/config/environment.ts` carga `apps/infra/.env.<ENVIRONMENT>` (gitignored, p. ej. `.env.dev` con `API_KEY_HASH_SCRAPER=sha256:...`) si existe; lo exportado en el shell o en CI tiene prioridad.
 - `AWS_LAMBDA_HTTP_ENDPOINT`: dirección `host:puerto` del servidor HTTP; si falta, usa `0.0.0.0:3000`.
 
 `.env.example` muestra una configuración local. `pnpm dev` carga `apps/backend/.env` y ejecuta `src/serve.ts` en modo watch. `pnpm build` produce `dist/index.mjs`.
 
 ## Flujo de una request
 
-1. `src/serve.ts` configura el router por método y path. Actualmente expone `POST /offers` y `GET /offers`; ignora el query string al buscar la ruta y responde 404 `text/plain` si no encuentra coincidencia.
+1. `src/serve.ts` envuelve el handler con `withAuth` (`src/middlewares/auth.ts`, valida el token Bearer) y configura el router por método y path. Actualmente expone `POST /offers` y `GET /offers`; ignora el query string al buscar la ruta y responde 404 JSON (`{"error":"Not Found"}`) si no encuentra coincidencia.
 2. `src/controllers/Controller.ts` procesa la request, construye las entidades y escribe la respuesta en `ServerResponse`.
 3. `src/services/ServiceImp.ts` implementa los casos de uso y delega persistencia al puerto `DbRepository`.
 4. El repositorio seleccionado crea o consulta ofertas y devuelve el resultado al servicio.

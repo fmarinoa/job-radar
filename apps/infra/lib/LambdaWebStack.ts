@@ -9,6 +9,7 @@ export interface LambdaWebStackProps extends StackProps {
   readonly functionName: string;
   readonly offersTableName: string;
   readonly endpointName: string;
+  readonly apiClients: string;
 }
 
 export class LambdaWebStack extends Stack {
@@ -28,6 +29,7 @@ export class LambdaWebStack extends Stack {
       endpointName: props.endpointName,
       table,
       logGroup,
+      apiClients: props.apiClients,
     });
 
     new CfnOutput(this, 'WebFunctionEndpoint', {

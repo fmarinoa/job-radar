@@ -9,6 +9,7 @@ export interface OffersWebFunctionProps {
   readonly endpointName: string;
   readonly table: dynamodb.ITable;
   readonly logGroup: logs.ILogGroup;
+  readonly apiClients: string;
 }
 
 export class OffersWebFunction extends lambda.WebFunction {
@@ -23,10 +24,11 @@ export class OffersWebFunction extends lambda.WebFunction {
       runtime: lambda.WebFunctionRuntime.NODEJS_24_X,
       entryPoint: 'index.mjs',
       defaultEndpointAuth: lambda.WebFunctionAuthType.APPLICATION_MANAGED,
-      defaultEndpoint: { endpointName: props.endpointName },
+      defaultEndpoint: { endpointName: props.endpointName, rateLimit: 100, maxEnvironments: 2 },
       environment: {
         PROVIDER_DB: 'dynamo',
         OFFERS_TABLE_NAME: props.table.tableName,
+        API_CLIENTS: props.apiClients,
       },
     });
 
