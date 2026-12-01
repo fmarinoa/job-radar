@@ -4,26 +4,37 @@ import { z } from 'zod';
 import type { Employer } from './Employer';
 import type { Recruiter } from './Recruiter';
 
-const schemaForCreate = z
-  .array(
-    z.object({
-      title: z.string(),
-      description: z.string(),
-      link: z.url(),
-      location: z.string(),
-      publishedHowLongHours: z.number().min(0).max(23),
-      employer: z.object({
-        name: z.string(),
-        linkProfile: z.url(),
-      }),
-      recruiter: z.object({
-        name: z.string(),
-        linkProfile: z.url(),
-      }),
-    }),
-  )
-  .min(1)
-  .max(25);
+const offerInput = z.object({
+  title: z.string(),
+  description: z.string(),
+  link: z.url(),
+  location: z.string(),
+  publishedHowLongHours: z.number().min(0).max(23),
+  employer: z.object({
+    name: z.string(),
+    linkProfile: z.url(),
+  }),
+  recruiter: z.object({
+    name: z.string(),
+    linkProfile: z.url(),
+  }),
+});
+
+export const schemaForCreate = z.array(offerInput).min(1).max(25);
+
+export const schemaOffer = z.array(
+  offerInput.extend({
+    id: z.string(),
+    publishedDate: z.number(),
+    publishedMonth: z.number(),
+    creationDate: z.number(),
+  }),
+);
+
+export const schemaOfferPage = z.object({
+  items: schemaOffer,
+  nextToken: z.string().optional(),
+});
 
 const ZONE = 'America/Lima';
 

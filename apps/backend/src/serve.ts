@@ -2,14 +2,39 @@ import http from 'node:http';
 
 import { AWS_LAMBDA_HTTP_ENDPOINT } from '.';
 import { controller } from './controllers';
+import { schemaForCreate, schemaOffer, schemaOfferPage } from './domains/Offer';
+import { schema as offerFilter } from './domains/OfferFilter';
 import { withAuth } from './middlewares/auth';
+import { buildOpenApi, type RouteDoc } from './openapi';
 
-const routes: Record<
-  string,
-  (req: http.IncomingMessage, res: http.ServerResponse) => unknown
-> = {
-  'POST /offers': (req, res) => controller.createOffer(req, res),
-  'GET /offers': (req, res) => controller.getOffers(req, res),
+type Handler = (req: http.IncomingMessage, res: http.ServerResponse) => unknown;
+
+const api: (RouteDoc & { handler: Handler })[] = [
+  {
+    route: 'POST /offers',
+    handler: (req, res) => controller.createOffer(req, res),
+    summary: 'Create offers',
+    body: schemaForCreate,
+    response: { status: 201, schema: schemaOffer },
+  },
+  {
+    route: 'GET /offers',
+    handler: (req, res) => controller.getOffers(req, res),
+    summary: 'List offers',
+    query: offerFilter,
+    response: { status: 200, schema: schemaOfferPage },
+  },
+];
+
+const openapi = JSON.stringify(buildOpenApi(api));
+
+const routes: Record<string, Handler> = Object.fromEntries(
+  api.map((r) => [r.route, r.handler]),
+);
+
+const serveOpenApi: Handler = (_req, res) => {
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(openapi);
 };
 
 const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
@@ -23,7 +48,12 @@ const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
   res.end(JSON.stringify({ error: 'Resource Not Found' }));
 };
 
-const server = http.createServer(withAuth(handler));
+const authed = withAuth(handler);
+const server = http.createServer((req, res) =>
+  req.method === 'GET' && req.url?.split('?')[0] === '/openapi.json'
+    ? serveOpenApi(req, res)
+    : authed(req, res),
+);
 const [host, port] = (AWS_LAMBDA_HTTP_ENDPOINT ?? '0.0.0.0:3000').split(':');
 
 server.listen(Number(port), host);

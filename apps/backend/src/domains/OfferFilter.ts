@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const schema = z.object({
+export const schema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
   nextToken: z.string().optional(),
 });

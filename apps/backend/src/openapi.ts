@@ -1,0 +1,69 @@
+import { z } from 'zod';
+
+export interface RouteDoc {
+  route: string; // "METHOD /path"
+  summary: string;
+  query?: z.ZodObject;
+  body?: z.ZodType;
+  response: { status: number; schema: z.ZodType };
+}
+
+const json = (schema: z.ZodType, io: 'input' | 'output' = 'output') => {
+  const { $schema, ...rest } = z.toJSONSchema(schema, { io });
+  return rest;
+};
+
+const content = (schema: z.ZodType, io?: 'input') => ({
+  'application/json': { schema: json(schema, io) },
+});
+
+const error = {
+  description: 'Error',
+  content: content(z.object({ error: z.string() })),
+};
+
+/** Arma el spec OpenAPI 3.1 desde la metadata de las rutas . */
+export const buildOpenApi = (docs: RouteDoc[]) => {
+  const paths: Record<string, Record<string, unknown>> = {};
+
+  for (const doc of docs) {
+    const [method, path] = doc.route.split(' ');
+    const query = doc.query && json(doc.query, 'input');
+    const required = new Set<string>(query?.required ?? []);
+
+    paths[path] ??= {};
+    paths[path][method.toLowerCase()] = {
+      summary: doc.summary,
+      security: [{ bearer: [] }],
+      parameters: Object.entries(query?.properties ?? {}).map(
+        ([name, schema]) => ({
+          name,
+          in: 'query',
+          required: required.has(name),
+          schema,
+        }),
+      ),
+      requestBody: doc.body && {
+        required: true,
+        content: content(doc.body, 'input'),
+      },
+      responses: {
+        [doc.response.status]: {
+          description: 'OK',
+          content: content(doc.response.schema),
+        },
+        '400': error,
+        '401': error,
+      },
+    };
+  }
+
+  return {
+    openapi: '3.1.0',
+    info: { title: 'Offers API', version: '1.0.0' },
+    components: {
+      securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } },
+    },
+    paths,
+  };
+};
