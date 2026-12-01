@@ -7,7 +7,8 @@
     "synth": "cdk synth",
     "diff": "cdk diff",
     "deploy": "ENVIRONMENT=dev cdk deploy --require-approval never",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
+    "test": "node --import tsx --test \"test/**/*.test.ts\""
   },
   "engines": {
     "node": ">=24"

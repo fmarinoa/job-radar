@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
     "dev": "tsx --env-file=.env --watch src/serve.ts"
   },
   "engines": {

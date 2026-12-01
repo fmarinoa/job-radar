@@ -63,6 +63,18 @@ Las variables de entorno del backend están declaradas en `src/env.d.ts`:
 
 Para agregar un endpoint: implementa la lógica de negocio en `domains/`, agrega el método al puerto `DbRepository` y a sus adaptadores si requiere persistencia, extiéndelo en `Service`/`ServiceImp` y `Controller`, y registra la ruta en `serve.ts`.
 
+## Testing
+
+Runner `node:test` + `tsx` (`node --import tsx --test "test/**/*.test.ts"`), sin dependencias extra. `pnpm test` en la raíz ejecuta ambos paquetes y corre en CI (`deploy.yml`) antes del build y el deploy.
+
+- **Ubicación:** `test/` dentro de cada app, con la misma estructura que `src/` (backend) o `lib/` (infra), un `*.test.ts` por módulo. `test/tsconfig.json` extiende el del paquete e incluye el código fuente; `pnpm typecheck` lo revisa.
+- **Backend:** se prueban `repository/`, `services/`, `controllers/` y `middlewares/`. Se excluyen `serve.ts`, `index.ts` y `domains/`: las entidades se validan a través del service y el controller.
+- **Infra:** se prueban `LambdaWebStack`, `constructs/` (con `Template` de `aws-cdk-lib/assertions`) y `config/`. Se excluye `bin/app.ts`.
+- **Sin mocks de módulos:** las dependencias (`DbRepository`, `Service`, cliente DynamoDB, `req`/`res`) se reemplazan con objetos falsos inyectados por constructor. `DynamoRepositoryImp` se prueba verificando el `input` exacto de cada `QueryCommand` / `BatchWriteCommand` enviado.
+- **Tiempo:** `mock.timers.enable({ apis: ['Date'] })` fija la fecha (mes de consulta, `publishedDate`).
+- **Módulos con efecto al importarse** (`middlewares/auth.ts`, `config/*`): se fija el entorno antes y se importa dinámicamente; para reevaluar el módulo se agrega un query distinto a la ruta del `import()` (`'<ruta>?<n>'`).
+- **Sin AWS ni red:** los tests de infra usan un `dist/` temporal vía `INIT_CWD` y no requieren credenciales; los de `FileRepositoryImp` usan un directorio temporal.
+
 ## Reglas
 
 - La lógica de negocio vive en las entidades de `domains/`, no en controllers ni repositorios.

@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { Readable } from 'node:stream';
+import { describe, it, mock } from 'node:test';
+
+import { Controller } from '../../src/controllers/Controller';
+import { Offer } from '../../src/domains/Offer';
+import { OfferFilter } from '../../src/domains/OfferFilter';
+import type { Service } from '../../src/services/Service';
+
+const person = { name: 'n', linkProfile: 'https://x.com/p' };
+const validOffer = {
+  title: 't',
+  description: 'd',
+  link: 'https://x.com/o',
+  location: 'Lima',
+  publishedHowLongHours: 1,
+  employer: person,
+  recruiter: person,
+};
+
+const req = (body?: string, url?: string) =>
+  Object.assign(Readable.from(body === undefined ? [] : [body]), {
+    url,
+  }) as unknown as IncomingMessage;
+
+const res = () => {
+  const out = { status: 0, body: '' };
+  return Object.assign(out, {
+    writeHead: (s: number) => {
+      out.status = s;
+    },
+    end: (b: string) => {
+      out.body = b;
+    },
+  }) as typeof out & ServerResponse;
+};
+
+describe('Controller', () => {
+  it('createOffer: 201 con el resultado del servicio', async () => {
+    let received: Offer[] = [];
+    const service = {
+      createOffers: async (o: Offer[]) => {
+        received = o;
+        return [new Offer({ id: '1' })];
+      },
+    } as unknown as Service;
+    const r = res();
+
+    await new Controller({ service }).createOffer(
+      req(JSON.stringify([validOffer])),
+      r,
+    );
+
+    assert.equal(r.status, 201);
+    assert.deepEqual(JSON.parse(r.body), [{ id: '1' }]);
+    assert.ok(received[0] instanceof Offer);
+  });
+
+  it('createOffer: 400 con JSON inválido o validación fallida', async () => {
+    const c = new Controller({ service: {} as Service });
+    for (const body of ['{no', '[]']) {
+      const r = res();
+      await c.createOffer(req(body), r);
+      assert.equal(r.status, 400);
+      assert.ok(JSON.parse(r.body).error);
+    }
+  });
+
+  it('createOffer: array de varios objetos -> 201 y el servicio recibe todos en orden', async () => {
+    let received: Offer[] = [];
+    const service = {
+      createOffers: async (o: Offer[]) => {
+        received = o;
+        return o.map((_, i) => new Offer({ id: `id-${i}` }));
+      },
+    } as unknown as Service;
+    const body = ['a', 'b', 'c'].map((title) => ({ ...validOffer, title }));
+    const r = res();
+
+    await new Controller({ service }).createOffer(req(JSON.stringify(body)), r);
+
+    assert.equal(r.status, 201);
+    assert.deepEqual(JSON.parse(r.body), [
+      { id: 'id-0' },
+      { id: 'id-1' },
+      { id: 'id-2' },
+    ]);
+    assert.deepEqual(
+      received.map((o) => o.title),
+      ['a', 'b', 'c'],
+    );
+    assert.ok(received.every((o) => o instanceof Offer));
+  });
+
+  it('createOffer: un objeto inválido entre varios -> 400 y no llama al servicio', async () => {
+    const createOffers = mock.fn();
+    const service = { createOffers } as unknown as Service;
+    const body = [validOffer, { ...validOffer, link: 'no-es-url' }, validOffer];
+    const r = res();
+
+    await new Controller({ service }).createOffer(req(JSON.stringify(body)), r);
+
+    assert.equal(r.status, 400);
+    assert.match(JSON.parse(r.body).error, /Validation failed/);
+    assert.equal(createOffers.mock.callCount(), 0);
+  });
+
+  it('createOffer: límite de 25 objetos (25 ok, 26 -> 400)', async () => {
+    const service = {
+      createOffers: async (o: Offer[]) => o,
+    } as unknown as Service;
+    const c = new Controller({ service });
+    for (const [n, status] of [
+      [25, 201],
+      [26, 400],
+    ]) {
+      const r = res();
+      await c.createOffer(req(JSON.stringify(Array(n).fill(validOffer))), r);
+      assert.equal(r.status, status, `n=${n}`);
+    }
+  });
+
+  it('getOffers: parsea el query string y responde 200', async () => {
+    let filter: OfferFilter | undefined;
+    const service = {
+      getOffers: async (f: OfferFilter) => {
+        filter = f;
+        return { items: [] };
+      },
+    } as unknown as Service;
+    const r = res();
+
+    await new Controller({ service }).getOffers(
+      req('', '/offers?limit=7&nextToken=abc'),
+      r,
+    );
+
+    assert.equal(r.status, 200);
+    assert.deepEqual(filter, new OfferFilter({ limit: 7, nextToken: 'abc' }));
+  });
+
+  it('getOffers: 400 si limit está fuera de rango', async () => {
+    const r = res();
+    await new Controller({ service: {} as Service }).getOffers(
+      req('', '/offers?limit=0'),
+      r,
+    );
+    assert.equal(r.status, 400);
+  });
+});

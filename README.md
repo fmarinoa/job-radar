@@ -35,6 +35,7 @@ El servidor escucha en `AWS_LAMBDA_HTTP_ENDPOINT` (formato `host:port`) o `0.0.0
 | `pnpm dev`                  | Servidor local con recarga                      |
 | `pnpm build`                | Bundle a `dist/index.mjs`                       |
 | `pnpm typecheck`            | `tsc --noEmit` en todos los paquetes            |
+| `pnpm test`                 | Tests (`node:test`) de backend e infra          |
 | `pnpm infra:synth`          | Synthesizes the CDK stack                       |
 | `pnpm infra:diff`           | Shows infrastructure changes                    |
 | `pnpm infra:deploy`         | Deploys the CDK stack                           |

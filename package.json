@@ -6,6 +6,7 @@
   "scripts": {
     "build": "pnpm --filter @offers-api/backend build",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
     "dev": "pnpm --filter @offers-api/backend dev",
     "infra:synth": "pnpm build && pnpm --filter @offers-api/infra synth",
     "infra:diff": "pnpm build && pnpm --filter @offers-api/infra diff",
