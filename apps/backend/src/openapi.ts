@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { errors } from './errors';
+
 export interface RouteDoc {
   route: string; // "METHOD /path"
   summary: string;
@@ -19,7 +21,7 @@ const content = (schema: z.ZodType, io?: 'input') => ({
 
 const error = {
   description: 'Error',
-  content: content(z.object({ error: z.string() })),
+  content: { 'application/json': { schema: errors.schema } },
 };
 
 /** Arma el spec OpenAPI 3.1 desde la metadata de las rutas . */

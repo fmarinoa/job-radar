@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 
+import { BadRequestError } from '../errors';
 import type { Employer } from './Employer';
 import type { Recruiter } from './Recruiter';
 
@@ -9,15 +10,17 @@ const offerInput = z.object({
   description: z.string(),
   link: z.url(),
   location: z.string(),
-  publishedHowLongHours: z.number().min(0).max(23),
+  publishedHowLongHours: z.number().min(0).max(23).optional().default(0),
   employer: z.object({
     name: z.string(),
     linkProfile: z.url(),
   }),
-  recruiter: z.object({
-    name: z.string(),
-    linkProfile: z.url(),
-  }),
+  recruiter: z
+    .object({
+      name: z.string().optional(),
+      linkProfile: z.url().optional(),
+    })
+    .optional(),
 });
 
 export const schemaForCreate = z.array(offerInput).min(1).max(25);
@@ -65,7 +68,7 @@ export class Offer {
   static instanceForCreate(data: unknown) {
     const { success, data: parsed, error } = schemaForCreate.safeParse(data);
     if (!success) {
-      throw new Error(`Validation failed: ${error}`);
+      throw BadRequestError.fromIssues('Validation failed', error.issues);
     }
     return parsed.map((item) => new Offer(item));
   }
@@ -77,7 +80,7 @@ export class Offer {
 
   setPublishedDate(time = DateTime.now()) {
     const published = time.minus({ hours: this.publishedHowLongHours });
-    this.publishedDate = Math.floor(published.toMillis() / (60 * 60 * 1000));
+    this.publishedDate = published.setZone(ZONE).startOf('day').toMillis();
     this.publishedMonth = Offer.publishedMonthOf(published);
   }
 }

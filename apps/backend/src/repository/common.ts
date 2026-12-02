@@ -26,7 +26,7 @@ export const unmarshalOffer = (item: any) =>
       name: item.employer.name,
       linkProfile: item.employer.linkProfile,
     },
-    recruiter: {
+    recruiter: item.recruiter && {
       name: item.recruiter.name,
       linkProfile: item.recruiter.linkProfile,
     },

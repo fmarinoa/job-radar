@@ -3,6 +3,7 @@ import type http from 'node:http';
 import { z } from 'zod';
 
 import { API_CLIENTS } from '..';
+import { UnauthorizedError } from '../errors';
 
 type Handler = (req: http.IncomingMessage, res: http.ServerResponse) => unknown;
 
@@ -46,8 +47,16 @@ export const withAuth =
     const client = authenticate(req);
     if (!client) {
       res.writeHead(401, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Unauthorized' }));
+      return res.end(JSON.stringify(new UnauthorizedError()));
     }
-    console.log(`client='${client}' | ${req.method} ${req.url}`);
+
+    const label = `client='${client}' | ${req.method} ${req.url}`;
+    const start = Date.now();
+
+    console.log(label);
+    res.on('close', () =>
+      console.log(`${label} | ${res.statusCode} | ${Date.now() - start}ms`),
+    );
+
     return next(req, res);
   };

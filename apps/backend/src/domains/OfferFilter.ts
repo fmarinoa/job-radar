@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { BadRequestError } from '../errors';
+
 export const schema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
   nextToken: z.string().optional(),
@@ -18,7 +20,7 @@ export class OfferFilter {
   static instance(data: unknown) {
     const { success, data: parsed, error } = schema.safeParse(data);
     if (!success) {
-      throw new Error(`Validation failed: ${error}`);
+      throw BadRequestError.fromIssues('Validation failed', error.issues);
     }
     return new OfferFilter(parsed);
   }

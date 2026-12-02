@@ -6,6 +6,7 @@ import { describe, it, mock } from 'node:test';
 import { Controller } from '../../src/controllers/Controller';
 import { Offer } from '../../src/domains/Offer';
 import { OfferFilter } from '../../src/domains/OfferFilter';
+import { withErrors } from '../../src/middlewares/errors';
 import type { Service } from '../../src/services/Service';
 
 const person = { name: 'n', linkProfile: 'https://x.com/p' };
@@ -36,6 +37,15 @@ const res = () => {
   }) as typeof out & ServerResponse;
 };
 
+// Los errores los convierte withErrors: se prueban como los ve el cliente.
+const make = (props: ConstructorParameters<typeof Controller>[0]) => {
+  const c = new Controller(props);
+  return {
+    createOffer: withErrors((q, s) => c.createOffer(q, s)),
+    getOffers: withErrors((q, s) => c.getOffers(q, s)),
+  };
+};
+
 describe('Controller', () => {
   it('createOffer: 201 con el resultado del servicio', async () => {
     let received: Offer[] = [];
@@ -47,10 +57,7 @@ describe('Controller', () => {
     } as unknown as Service;
     const r = res();
 
-    await new Controller({ service }).createOffer(
-      req(JSON.stringify([validOffer])),
-      r,
-    );
+    await make({ service }).createOffer(req(JSON.stringify([validOffer])), r);
 
     assert.equal(r.status, 201);
     assert.deepEqual(JSON.parse(r.body), [{ id: '1' }]);
@@ -58,12 +65,12 @@ describe('Controller', () => {
   });
 
   it('createOffer: 400 con JSON inválido o validación fallida', async () => {
-    const c = new Controller({ service: {} as Service });
+    const c = make({ service: {} as Service });
     for (const body of ['{no', '[]']) {
       const r = res();
       await c.createOffer(req(body), r);
       assert.equal(r.status, 400);
-      assert.ok(JSON.parse(r.body).error);
+      assert.ok(JSON.parse(r.body).message);
     }
   });
 
@@ -78,7 +85,7 @@ describe('Controller', () => {
     const body = ['a', 'b', 'c'].map((title) => ({ ...validOffer, title }));
     const r = res();
 
-    await new Controller({ service }).createOffer(req(JSON.stringify(body)), r);
+    await make({ service }).createOffer(req(JSON.stringify(body)), r);
 
     assert.equal(r.status, 201);
     assert.deepEqual(JSON.parse(r.body), [
@@ -99,10 +106,13 @@ describe('Controller', () => {
     const body = [validOffer, { ...validOffer, link: 'no-es-url' }, validOffer];
     const r = res();
 
-    await new Controller({ service }).createOffer(req(JSON.stringify(body)), r);
+    await make({ service }).createOffer(req(JSON.stringify(body)), r);
 
     assert.equal(r.status, 400);
-    assert.match(JSON.parse(r.body).error, /Validation failed/);
+    assert.deepEqual(JSON.parse(r.body), {
+      message: 'Validation failed',
+      issues: [{ path: '1.link', message: 'Invalid URL' }],
+    });
     assert.equal(createOffers.mock.callCount(), 0);
   });
 
@@ -110,7 +120,7 @@ describe('Controller', () => {
     const service = {
       createOffers: async (o: Offer[]) => o,
     } as unknown as Service;
-    const c = new Controller({ service });
+    const c = make({ service });
     for (const [n, status] of [
       [25, 201],
       [26, 400],
@@ -131,7 +141,7 @@ describe('Controller', () => {
     } as unknown as Service;
     const r = res();
 
-    await new Controller({ service }).getOffers(
+    await make({ service }).getOffers(
       req('', '/offers?limit=7&nextToken=abc'),
       r,
     );
@@ -142,7 +152,7 @@ describe('Controller', () => {
 
   it('getOffers: 400 si limit está fuera de rango', async () => {
     const r = res();
-    await new Controller({ service: {} as Service }).getOffers(
+    await make({ service: {} as Service }).getOffers(
       req('', '/offers?limit=0'),
       r,
     );

@@ -6,7 +6,10 @@ import { OfferFilter } from '../../src/domains/OfferFilter';
 import type { DbRepository } from '../../src/repository/DbRepository';
 import { ServiceImp } from '../../src/services/ServiceImp';
 
-const NOW = new Date('2026-01-15T12:00:00Z');
+const NOW = new Date('2026-01-15T12:00:00Z'); // 07:00 en Lima
+// publishedDate es la medianoche de Lima (UTC-5) del día publicado
+const LIMA_JAN_15 = Date.parse('2026-01-15T05:00:00Z');
+const LIMA_JAN_14 = Date.parse('2026-01-14T05:00:00Z');
 
 describe('ServiceImp', () => {
   beforeEach(() => mock.timers.enable({ apis: ['Date'], now: NOW }));
@@ -26,10 +29,8 @@ describe('ServiceImp', () => {
       new Offer({ publishedHowLongHours: 2 }),
     ]);
 
-    assert.equal(
-      received[0].publishedDate,
-      Math.floor((NOW.getTime() - 2 * 3600_000) / 3600_000),
-    );
+    // 2026-01-15 07:00 Lima - 2h: medianoche de Lima del 15
+    assert.equal(received[0].publishedDate, LIMA_JAN_15);
     assert.equal(received[0].publishedMonth, 202601);
     assert.deepEqual(res, [new Offer({ id: 'id-0' })]);
   });
@@ -49,9 +50,7 @@ describe('ServiceImp', () => {
 
     assert.deepEqual(
       received.map((o) => o.publishedDate),
-      [1, 5, 30].map((h) =>
-        Math.floor((NOW.getTime() - h * 3600_000) / 3600_000),
-      ),
+      [LIMA_JAN_15, LIMA_JAN_15, LIMA_JAN_14],
     );
     assert.deepEqual(res, [
       new Offer({ id: 'id-0' }),

@@ -25,6 +25,7 @@ describe('withAuth', () => {
     const next = mock.fn();
     const out = { status: 0, body: '' };
     const res = {
+      on: () => {},
       writeHead: (s: number) => {
         out.status = s;
       },
@@ -53,7 +54,7 @@ describe('withAuth', () => {
       const { next, out } = run(header);
       assert.equal(next.mock.callCount(), 0);
       assert.equal(out.status, 401);
-      assert.deepEqual(JSON.parse(out.body), { error: 'Unauthorized' });
+      assert.deepEqual(JSON.parse(out.body), { message: 'Unauthorized' });
     });
   }
 });
