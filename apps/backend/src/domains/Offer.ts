@@ -1,8 +1,8 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 
-import { BadRequestError } from '../errors';
 import type { Employer } from './Employer';
+import { parse } from './parse';
 import type { Recruiter } from './Recruiter';
 
 const offerInput = z.object({
@@ -70,11 +70,7 @@ export class Offer {
   }
 
   static instanceForCreate(data: unknown) {
-    const { success, data: parsed, error } = schemaForCreate.safeParse(data);
-    if (!success) {
-      throw BadRequestError.fromIssues('Validation failed', error.issues);
-    }
-    return parsed.map((item) => new Offer(item));
+    return parse(schemaForCreate, data).map((item) => new Offer(item));
   }
 
   static publishedMonthOf(time: DateTime = DateTime.now()) {
