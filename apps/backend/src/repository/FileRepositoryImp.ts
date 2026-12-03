@@ -45,7 +45,7 @@ export class FileRepositoryImp implements DbRepository {
       });
       const updateDate = Date.now();
       const wanted = new Map(items.map(({ id, analyzed }) => [id, analyzed]));
-      const updated = new Map<string, OfferAnalyzed>();
+      const updated = new Map<string, OfferUpdateResult['updated'][number]>();
       const lines = contents
         .split('\n')
         .filter(Boolean)
