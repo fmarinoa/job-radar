@@ -8,6 +8,7 @@ export const marshalOffer = (offer: Offer) => {
     ...rest,
     id: randomUUID(),
     creationDate: Date.now(),
+    analyzed: false,
   };
 };
 
@@ -22,6 +23,8 @@ export const unmarshalOffer = (item: any) =>
     publishedDate: item.publishedDate,
     publishedMonth: item.publishedMonth,
     creationDate: item.creationDate,
+    analyzed: item.analyzed ?? false,
+    updateDate: item.updateDate,
     employer: {
       name: item.employer.name,
       linkProfile: item.employer.linkProfile,

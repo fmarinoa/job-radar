@@ -2,6 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 
+import {
+  schemaForUpdate,
+  schemaUpdateResult,
+} from '../src/domains/OfferAnalyzed';
+import { schema as offerFilter } from '../src/domains/OfferFilter';
 import { buildOpenApi } from '../src/openapi';
 
 type Paths = {
@@ -10,7 +15,7 @@ type Paths = {
     Record<
       string,
       {
-        parameters: { required: boolean }[];
+        parameters: { name: string; required: boolean }[];
         requestBody: { content: Record<string, unknown> };
         responses: Record<string, unknown>;
       }
@@ -38,4 +43,30 @@ test('buildOpenApi: query opcional, body y respuesta', () => {
   assert.ok(spec.paths['/x'].post.requestBody.content['application/json']);
   assert.ok(spec.paths['/x'].post.responses['201']);
   assert.ok(!JSON.stringify(spec).includes('$schema'));
+});
+
+test('buildOpenApi: PATCH con body y 200 y GET con los query nuevos', () => {
+  const spec = buildOpenApi([
+    {
+      route: 'GET /offers',
+      summary: 's',
+      query: offerFilter,
+      response: { status: 200, schema: z.object({}) },
+    },
+    {
+      route: 'PATCH /offers',
+      summary: 's',
+      body: schemaForUpdate,
+      response: { status: 200, schema: schemaUpdateResult },
+      extraStatuses: [207],
+    },
+  ]) as unknown as Paths;
+
+  const params = spec.paths['/offers'].get.parameters.map((p) => p.name);
+  assert.deepEqual(params, ['limit', 'nextToken', 'publishedFrom', 'analyzed']);
+  assert.ok(
+    spec.paths['/offers'].patch.requestBody.content['application/json'],
+  );
+  assert.ok(spec.paths['/offers'].patch.responses['200']);
+  assert.ok(spec.paths['/offers'].patch.responses['207']);
 });

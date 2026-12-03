@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 
 import { Offer } from '../../src/domains/Offer';
@@ -181,6 +182,153 @@ describe('DynamoRepositoryImp', () => {
       assert.equal(sent.length, 1);
       assert.equal(sent[0].input.ExpressionAttributeValues[':month'], 202503);
       assert.equal(page.nextToken, undefined);
+    });
+  });
+
+  it('publishedFrom y analyzed=false agregan la condición y el FilterExpression', async () => {
+    const { repo, sent } = setup({ Items: [] });
+    const publishedFrom = Date.parse('2026-01-10T05:00:00Z');
+
+    await repo.getOffers(
+      new OfferFilter({ limit: 5, publishedFrom, analyzed: false }),
+    );
+
+    assert.deepEqual(sent[0].input, {
+      TableName: TABLE,
+      IndexName: 'publishedMonthIndex',
+      KeyConditionExpression:
+        'publishedMonth = :month AND publishedDate >= :from',
+      ExpressionAttributeValues: {
+        ':month': 202601,
+        ':from': publishedFrom,
+        ':analyzed': false,
+      },
+      FilterExpression:
+        'attribute_not_exists(analyzed) OR analyzed = :analyzed',
+      ScanIndexForward: false,
+      Limit: 5,
+      ExclusiveStartKey: undefined,
+    });
+  });
+
+  it('analyzed=true usa solo la igualdad', async () => {
+    const { repo, sent } = setup({ Items: [] });
+
+    await repo.getOffers(new OfferFilter({ limit: 5, analyzed: true }));
+
+    assert.equal(sent[0].input.FilterExpression, 'analyzed = :analyzed');
+    assert.equal(sent[0].input.ExpressionAttributeValues[':analyzed'], true);
+  });
+
+  it('publishedFrom recorta el bucle de meses al mes de publishedFrom', async () => {
+    const { repo, sent } = setup({ Items: [] }, { Items: [] }, { Items: [] });
+    // 2025-12-20 en Lima -> 202512 es el piso; 202601 y 202512 se consultan
+    const publishedFrom = Date.parse('2025-12-20T05:00:00Z');
+
+    const page = await repo.getOffers(
+      new OfferFilter({ limit: 5, publishedFrom }),
+    );
+
+    assert.deepEqual(
+      sent.map((c) => c.input.ExpressionAttributeValues[':month']),
+      [202601, 202512],
+    );
+    assert.equal(page.nextToken, undefined);
+  });
+
+  describe('updateAnalyzed', () => {
+    const okAttrs = (analyzed: boolean) => ({
+      Attributes: { analyzed, updateDate: Date.now() },
+    });
+
+    it('envía un UpdateCommand por item con su analyzed y updateDate, pidiendo UPDATED_NEW', async () => {
+      const { repo, sent } = setup(okAttrs(true), okAttrs(false));
+
+      await repo.updateAnalyzed([
+        { id: 'a', analyzed: true },
+        { id: 'b', analyzed: false },
+      ]);
+
+      assert.equal(sent.length, 2);
+      assert.deepEqual(
+        sent.map((c) => c.constructor.name),
+        ['UpdateCommand', 'UpdateCommand'],
+      );
+      assert.deepEqual(sent[1].input, {
+        TableName: TABLE,
+        Key: { id: 'b' },
+        UpdateExpression: 'SET analyzed = :a, updateDate = :u',
+        ExpressionAttributeValues: { ':a': false, ':u': Date.now() },
+        ConditionExpression: 'attribute_exists(id)',
+        ReturnValues: 'UPDATED_NEW',
+      });
+    });
+
+    it('devuelve updated con id de la key y analyzed/updateDate de Attributes', async () => {
+      const { repo } = setup(okAttrs(true), okAttrs(false));
+
+      const result = await repo.updateAnalyzed([
+        { id: 'a', analyzed: true },
+        { id: 'b', analyzed: false },
+      ]);
+
+      assert.deepEqual(result, {
+        updated: [
+          { id: 'a', analyzed: true, updateDate: Date.now() },
+          { id: 'b', analyzed: false, updateDate: Date.now() },
+        ],
+        failed: [],
+      });
+    });
+
+    it('un id inexistente no corta el resto: los demás quedan en updated', async () => {
+      const sent: Command[] = [];
+      const client = {
+        send: async (cmd: Command) => {
+          sent.push(cmd);
+          if (cmd.input.Key.id === 'b') {
+            throw new ConditionalCheckFailedException({
+              message: 'no existe',
+              $metadata: {},
+            });
+          }
+          return okAttrs(true);
+        },
+      } as unknown as DynamoDBDocumentClient;
+      const repo = new DynamoRepositoryImp({ client, tableName: TABLE });
+
+      const result = await repo.updateAnalyzed(
+        ['a', 'b', 'c'].map((id) => ({ id, analyzed: true })),
+      );
+
+      assert.deepEqual(
+        sent.map((c) => c.input.Key.id),
+        ['a', 'b', 'c'],
+      );
+      assert.deepEqual(
+        result.updated.map((u) => u.id),
+        ['a', 'c'],
+      );
+      assert.deepEqual(result.failed, [{ id: 'b', reason: 'Not Found' }]);
+    });
+
+    it('otro error se reporta como Internal Server Error sin filtrar el detalle', async () => {
+      const error = mock.method(console, 'error', () => {});
+      const client = {
+        send: async () => {
+          throw new Error('boom');
+        },
+      } as unknown as DynamoDBDocumentClient;
+      const repo = new DynamoRepositoryImp({ client, tableName: TABLE });
+
+      const result = await repo.updateAnalyzed([{ id: 'x', analyzed: true }]);
+
+      assert.deepEqual(result, {
+        updated: [],
+        failed: [{ id: 'x', reason: 'Internal Server Error' }],
+      });
+      assert.equal(error.mock.callCount(), 1);
+      error.mock.restore();
     });
   });
 });

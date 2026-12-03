@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { Offer } from '../domains/Offer';
+import { OfferAnalyzed } from '../domains/OfferAnalyzed';
 import { OfferFilter } from '../domains/OfferFilter';
 import { BadRequestError } from '../errors';
 import type { Service } from '../services/Service';
@@ -63,6 +64,18 @@ export class Controller {
     const result = await this.props.service.getOffers(filter);
 
     res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(result));
+  }
+
+  async updateAnalyzed(req: IncomingMessage, res: ServerResponse) {
+    const items = OfferAnalyzed.instance(await this.getRequestBody(req));
+
+    const result = await this.props.service.updateAnalyzed(items);
+
+    // 207 si algún item no se pudo actualizar; el body siempre trae updated y failed
+    res.writeHead(result.failed.length ? 207 : 200, {
+      'Content-Type': 'application/json',
+    });
     res.end(JSON.stringify(result));
   }
 }

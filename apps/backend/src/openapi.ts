@@ -8,6 +8,7 @@ export interface RouteDoc {
   query?: z.ZodObject;
   body?: z.ZodType;
   response: { status: number; schema: z.ZodType };
+  extraStatuses?: number[]; // mismo schema que response
 }
 
 const json = (schema: z.ZodType, io: 'input' | 'output' = 'output') => {
@@ -50,10 +51,12 @@ export const buildOpenApi = (docs: RouteDoc[]) => {
         content: content(doc.body, 'input'),
       },
       responses: {
-        [doc.response.status]: {
-          description: 'OK',
-          content: content(doc.response.schema),
-        },
+        ...Object.fromEntries(
+          [doc.response.status, ...(doc.extraStatuses ?? [])].map((status) => [
+            status,
+            { description: 'OK', content: content(doc.response.schema) },
+          ]),
+        ),
         '400': error,
         '401': error,
       },

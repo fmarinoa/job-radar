@@ -31,6 +31,8 @@ export const schemaOffer = z.array(
     publishedDate: z.number(),
     publishedMonth: z.number(),
     creationDate: z.number(),
+    analyzed: z.boolean(),
+    updateDate: z.number().optional(),
   }),
 );
 
@@ -56,6 +58,8 @@ export class Offer {
   publishedDate: number;
   publishedMonth: number;
   creationDate: number;
+  analyzed: boolean;
+  updateDate?: number;
   employer: Employer;
   recruiter: Recruiter;
 
@@ -73,7 +77,7 @@ export class Offer {
     return parsed.map((item) => new Offer(item));
   }
 
-  static publishedMonthOf(time = DateTime.now()) {
+  static publishedMonthOf(time: DateTime = DateTime.now()) {
     const { year, month } = time.setZone(ZONE);
     return year * 100 + month;
   }
