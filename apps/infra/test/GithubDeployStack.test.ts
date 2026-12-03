@@ -5,11 +5,14 @@ import { Match, Template } from 'aws-cdk-lib/assertions';
 import { GithubDeployStack } from '../lib/GithubDeployStack';
 
 it('GithubDeployStack: solo los environments dev y prod asumen el rol', () => {
-  const prefix = 'repo:fmarinoa@123432025/offers-api@1449555690:environment';
+  const prefix = 'repo:owner/repo:environment';
+  const stack = new GithubDeployStack(new App(), 'S', {
+    roleName: 'deploy-role',
+    subject: 'repo:owner/repo',
+    issuer: 'token.actions.githubusercontent.com',
+  });
 
-  Template.fromStack(
-    new GithubDeployStack(new App(), 'S'),
-  ).hasResourceProperties('AWS::IAM::Role', {
+  Template.fromStack(stack).hasResourceProperties('AWS::IAM::Role', {
     AssumeRolePolicyDocument: {
       Statement: [
         Match.objectLike({
