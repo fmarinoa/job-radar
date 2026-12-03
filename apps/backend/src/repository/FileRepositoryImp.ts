@@ -1,7 +1,11 @@
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import type { Offer, OfferPage } from '../domains/Offer';
+import type {
+  OfferAnalyzed,
+  OfferUpdateResult,
+} from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
 import { marshalOffer, unmarshalOffer } from './common';
 import type { DbRepository } from './DbRepository';
@@ -33,10 +37,51 @@ export class FileRepositoryImp implements DbRepository {
     });
   }
 
-  getOffers({ limit, nextToken }: OfferFilter): Promise<OfferPage> {
+  updateAnalyzed(items: OfferAnalyzed[]): Promise<OfferUpdateResult> {
+    return this.runExclusive(async () => {
+      const contents = await readFile(this.filePath, 'utf8').catch((error) => {
+        if (error.code === 'ENOENT') return '';
+        throw error;
+      });
+      const updateDate = Date.now();
+      const wanted = new Map(items.map(({ id, analyzed }) => [id, analyzed]));
+      const updated = new Map<string, OfferAnalyzed>();
+      const lines = contents
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const offer = JSON.parse(line);
+          if (!wanted.has(offer.id)) return line;
+          const analyzed = wanted.get(offer.id) as boolean;
+          updated.set(offer.id, { id: offer.id, analyzed, updateDate });
+          return JSON.stringify({ ...offer, analyzed, updateDate });
+        });
+      if (updated.size) {
+        await writeFile(this.filePath, `${lines.join('\n')}\n`, 'utf8');
+      }
+      return {
+        updated: [...updated.values()],
+        failed: items
+          .filter(({ id }) => !updated.has(id))
+          .map(({ id }) => ({ id, reason: 'Not Found' })),
+      };
+    });
+  }
+
+  getOffers({
+    limit,
+    nextToken,
+    publishedFrom,
+    analyzed,
+  }: OfferFilter): Promise<OfferPage> {
     return this.runExclusive(async () => {
       const cursor = nextToken ? this.decodeToken(nextToken) : undefined;
-      const offers = await this.readOffers();
+      const offers = (await this.readOffers()).filter(
+        (offer) =>
+          (publishedFrom === undefined ||
+            offer.publishedDate >= publishedFrom) &&
+          (analyzed === undefined || offer.analyzed === analyzed),
+      );
       offers.sort(
         (a, b) => b.publishedDate - a.publishedDate || b.id.localeCompare(a.id),
       );

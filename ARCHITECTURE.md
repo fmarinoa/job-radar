@@ -17,7 +17,7 @@ El repo sigue Domain-Driven Design (DDD): el dominio es el centro y las demás c
 
 | Capa           | Carpeta                            | Rol                                                                                                                                        |
 | -------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Domain         | `src/domains/`                     | Entidades (`Offer`, `Employer`, `Recruiter`, `OfferFilter`) con reglas de negocio y validación (zod). Sin dependencias de infraestructura. |
+| Domain         | `src/domains/`                     | Entidades (`Offer`, `OfferAnalyzed`, `Employer`, `Recruiter`, `OfferFilter`) con reglas de negocio y validación (zod). Sin dependencias de infraestructura. |
 | Application    | `src/services/`                    | Casos de uso. `Service` es la interfaz; `ServiceImp` orquesta dominio y repositorio.                                                       |
 | Infrastructure | `src/repository/`                  | `DbRepository` es el puerto; sus adaptadores gestionan DynamoDB y JSONL.                                                                   |
 | Interface      | `src/controllers/`, `src/serve.ts` | Entrada HTTP: parsea la request, construye entidades de dominio y delega al servicio.                                                      |
@@ -31,7 +31,7 @@ Cada capa de composición (`src/repository/`, `src/services/` y `src/controllers
 - `file`: `FileRepositoryImp` guarda ofertas como JSON Lines en `data/filesystem/<OFFERS_TABLE_NAME>.jsonl`, relativo al directorio de trabajo (`apps/backend/` con `pnpm dev`). Crea el directorio si hace falta y serializa las operaciones de lectura/escritura dentro del proceso. Al consultar, ordena por fecha de publicación descendente y usa un token opaco base64url para paginar.
 - `dynamo`: `DynamoRepositoryImp` usa AWS SDK v3 con la configuración por defecto del SDK (credenciales y región del entorno) y la tabla indicada por `OFFERS_TABLE_NAME`. El cliente omite valores `undefined` al serializar. No hay DynamoDB simulado: en local apunta a la tabla real de la cuenta configurada.
 
-Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se genera un UUID y `creationDate`; al leer se reconstruye la entidad `Offer`.
+Ambos adaptadores comparten `marshalOffer` y `unmarshalOffer`: al guardar se genera un UUID y `creationDate`; al leer se reconstruye la entidad `Offer`. Las ofertas se crean con `analyzed=false`; un atributo ausente cuenta como `false`. Cada update fija `updateDate` (epoch millis); las ofertas recién creadas no lo tienen.
 
 ## Infraestructura
 
@@ -58,7 +58,7 @@ Las variables de entorno del backend están declaradas en `src/env.d.ts`:
 
 ## Flujo de una request
 
-1. `src/serve.ts` envuelve el handler con `withAuth` (`src/middlewares/auth.ts`, valida el token Bearer) y configura el router por método y path. Actualmente expone `POST /offers` y `GET /offers`; ignora el query string al buscar la ruta y responde 404 JSON (`{"error":"Not Found"}`) si no encuentra coincidencia.
+1. `src/serve.ts` envuelve el handler con `withAuth` (`src/middlewares/auth.ts`, valida el token Bearer) y configura el router por método y path. Actualmente expone `POST /offers`, `GET /offers` y `PATCH /offers`. `GET` acepta `publishedFrom` (epoch millis, inclusivo) y `analyzed` (`true`/`false`); `PATCH` recibe un array `[{id, analyzed}]` (1 a 50 items) y responde 200 si todos se actualizaron, o 207 si algún item quedó en `failed` (por ejemplo `Not Found`); el body siempre es `{updated, failed}` y la request no falla por items individuales. Ignora el query string al buscar la ruta y responde 404 JSON (`{"error":"Not Found"}`) si no encuentra coincidencia.
 2. `src/controllers/Controller.ts` procesa la request, construye las entidades y escribe la respuesta en `ServerResponse`.
 3. `src/services/ServiceImp.ts` implementa los casos de uso y delega persistencia al puerto `DbRepository`.
 4. El repositorio seleccionado crea o consulta ofertas y devuelve el resultado al servicio.

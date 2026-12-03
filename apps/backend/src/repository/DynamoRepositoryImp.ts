@@ -1,4 +1,5 @@
 import { setTimeout } from 'node:timers/promises';
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import {
   BatchWriteCommand,
   type BatchWriteCommandInput,
@@ -6,9 +7,15 @@ import {
   type DynamoDBDocumentClient,
   QueryCommand,
   type QueryCommandOutput,
+  UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
+import { DateTime } from 'luxon';
 
 import { Offer, type OfferPage } from '../domains/Offer';
+import type {
+  OfferAnalyzed,
+  OfferUpdateResult,
+} from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
 import { marshalOffer, unmarshalOffer } from './common';
 import type { DbRepository } from './DbRepository';
@@ -45,9 +52,59 @@ export class DynamoRepositoryImp implements DbRepository {
     return createdOffers.map((item) => unmarshalOffer(item));
   }
 
-  async getOffers({ limit, nextToken }: OfferFilter): Promise<OfferPage> {
+  async updateAnalyzed(items: OfferAnalyzed[]): Promise<OfferUpdateResult> {
+    const { tableName, client } = this.props;
+    const updateDate = Date.now();
+    const results = await Promise.allSettled(
+      items.map(({ id, analyzed }) =>
+        client.send(
+          new UpdateCommand({
+            TableName: tableName,
+            Key: { id },
+            UpdateExpression: 'SET analyzed = :a, updateDate = :u',
+            ExpressionAttributeValues: { ':a': analyzed, ':u': updateDate },
+            ConditionExpression: 'attribute_exists(id)',
+            ReturnValues: 'UPDATED_NEW',
+          }),
+        ),
+      ),
+    );
+
+    const result: OfferUpdateResult = { updated: [], failed: [] };
+    results.forEach((r, i) => {
+      const { id } = items[i];
+      if (r.status === 'fulfilled') {
+        const { Attributes = {} } = r.value;
+        result.updated.push({
+          id,
+          analyzed: Attributes.analyzed,
+          updateDate: Attributes.updateDate,
+        });
+      } else if (r.reason instanceof ConditionalCheckFailedException) {
+        result.failed.push({ id, reason: 'Not Found' });
+      } else {
+        console.error(r.reason);
+        result.failed.push({ id, reason: 'Internal Server Error' });
+      }
+    });
+    return result;
+  }
+
+  async getOffers({
+    limit,
+    nextToken,
+    publishedFrom,
+    analyzed,
+  }: OfferFilter): Promise<OfferPage> {
     const { tableName, client } = this.props;
     const currentMonth = Offer.publishedMonthOf();
+    const firstMonth =
+      publishedFrom === undefined
+        ? FIRST_PUBLISHED_MONTH
+        : Math.max(
+            FIRST_PUBLISHED_MONTH,
+            Offer.publishedMonthOf(DateTime.fromMillis(publishedFrom)),
+          );
     const cursor = nextToken
       ? JSON.parse(Buffer.from(nextToken, 'base64url').toString())
       : {};
@@ -55,14 +112,27 @@ export class DynamoRepositoryImp implements DbRepository {
     let key: QueryCommandOutput['LastEvaluatedKey'] = cursor.key;
     const items: Offer[] = [];
 
-    while (items.length < limit && month >= FIRST_PUBLISHED_MONTH) {
+    while (items.length < limit && month >= firstMonth) {
       const { Items = [], LastEvaluatedKey }: QueryCommandOutput =
         await client.send(
           new QueryCommand({
             TableName: tableName,
             IndexName: 'publishedMonthIndex',
-            KeyConditionExpression: 'publishedMonth = :month',
-            ExpressionAttributeValues: { ':month': month },
+            KeyConditionExpression:
+              publishedFrom === undefined
+                ? 'publishedMonth = :month'
+                : 'publishedMonth = :month AND publishedDate >= :from',
+            ExpressionAttributeValues: {
+              ':month': month,
+              ...(publishedFrom !== undefined && { ':from': publishedFrom }),
+              ...(analyzed !== undefined && { ':analyzed': analyzed }),
+            },
+            // ponytail: FilterExpression runs after Limit, so a rare match scans many items per page
+            ...(analyzed !== undefined && {
+              FilterExpression: analyzed
+                ? 'analyzed = :analyzed'
+                : 'attribute_not_exists(analyzed) OR analyzed = :analyzed',
+            }),
             ScanIndexForward: false,
             Limit: limit - items.length,
             ExclusiveStartKey: key,
@@ -77,7 +147,7 @@ export class DynamoRepositoryImp implements DbRepository {
     return {
       items,
       nextToken:
-        month >= FIRST_PUBLISHED_MONTH
+        month >= firstMonth
           ? Buffer.from(JSON.stringify({ month, key })).toString('base64url')
           : undefined,
     };

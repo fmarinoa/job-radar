@@ -1,4 +1,8 @@
 import { Offer, type OfferPage } from '../domains/Offer';
+import type {
+  OfferAnalyzed,
+  OfferUpdateResult,
+} from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
 import type { DbRepository } from '../repository/DbRepository';
 import type { Service } from './Service';
@@ -18,5 +22,10 @@ export class ServiceImp implements Service {
 
   getOffers(filter: OfferFilter): Promise<OfferPage> {
     return this.props.db.getOffers(filter);
+  }
+
+  updateAnalyzed(items: OfferAnalyzed[]): Promise<OfferUpdateResult> {
+    const unique = [...new Map(items.map((i) => [i.id, i])).values()];
+    return this.props.db.updateAnalyzed(unique);
   }
 }

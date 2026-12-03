@@ -3,6 +3,7 @@ import http from 'node:http';
 import { AWS_LAMBDA_HTTP_ENDPOINT } from '.';
 import { controller } from './controllers';
 import { schemaForCreate, schemaOffer, schemaOfferPage } from './domains/Offer';
+import { schemaForUpdate, schemaUpdateResult } from './domains/OfferAnalyzed';
 import { schema as offerFilter } from './domains/OfferFilter';
 import { NotFoundError } from './errors';
 import { withAuth } from './middlewares/auth';
@@ -25,6 +26,14 @@ const api: (RouteDoc & { handler: Handler })[] = [
     summary: 'List offers',
     query: offerFilter,
     response: { status: 200, schema: schemaOfferPage },
+  },
+  {
+    route: 'PATCH /offers',
+    handler: (req, res) => controller.updateAnalyzed(req, res),
+    summary: 'Mark offers as analyzed',
+    body: schemaForUpdate,
+    response: { status: 200, schema: schemaUpdateResult },
+    extraStatuses: [207],
   },
 ];
 

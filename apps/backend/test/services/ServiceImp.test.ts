@@ -70,4 +70,40 @@ describe('ServiceImp', () => {
     assert.equal(await service.getOffers(filter), page);
     assert.equal(getOffers.mock.calls[0].arguments[0], filter);
   });
+
+  it('updateAnalyzed delega los items al repositorio', async () => {
+    const result = { updated: [], failed: [] };
+    const updateAnalyzed = mock.fn(async () => result);
+    const service = new ServiceImp({
+      db: { updateAnalyzed } as unknown as DbRepository,
+    });
+    const items = [
+      { id: 'a', analyzed: true },
+      { id: 'b', analyzed: false },
+    ];
+
+    assert.equal(await service.updateAnalyzed(items), result);
+
+    assert.deepEqual(updateAnalyzed.mock.calls[0].arguments, [items]);
+  });
+
+  it('updateAnalyzed deduplica por id y gana el último', async () => {
+    const updateAnalyzed = mock.fn(async () => undefined);
+    const service = new ServiceImp({
+      db: { updateAnalyzed } as unknown as DbRepository,
+    });
+
+    await service.updateAnalyzed([
+      { id: 'a', analyzed: false },
+      { id: 'b', analyzed: true },
+      { id: 'a', analyzed: true },
+    ]);
+
+    assert.deepEqual(updateAnalyzed.mock.calls[0].arguments, [
+      [
+        { id: 'a', analyzed: true },
+        { id: 'b', analyzed: true },
+      ],
+    ]);
+  });
 });

@@ -5,6 +5,7 @@ import { describe, it, mock } from 'node:test';
 
 import { Controller } from '../../src/controllers/Controller';
 import { Offer } from '../../src/domains/Offer';
+import { OfferAnalyzed } from '../../src/domains/OfferAnalyzed';
 import { OfferFilter } from '../../src/domains/OfferFilter';
 import { withErrors } from '../../src/middlewares/errors';
 import type { Service } from '../../src/services/Service';
@@ -43,6 +44,7 @@ const make = (props: ConstructorParameters<typeof Controller>[0]) => {
   return {
     createOffer: withErrors((q, s) => c.createOffer(q, s)),
     getOffers: withErrors((q, s) => c.getOffers(q, s)),
+    updateAnalyzed: withErrors((q, s) => c.updateAnalyzed(q, s)),
   };
 };
 
@@ -150,6 +152,41 @@ describe('Controller', () => {
     assert.deepEqual(filter, new OfferFilter({ limit: 7, nextToken: 'abc' }));
   });
 
+  it('getOffers: parsea publishedFrom y analyzed', async () => {
+    let filter: OfferFilter | undefined;
+    const service = {
+      getOffers: async (f: OfferFilter) => {
+        filter = f;
+        return { items: [] };
+      },
+    } as unknown as Service;
+    const r = res();
+
+    await make({ service }).getOffers(
+      req('', '/offers?analyzed=false&publishedFrom=1767225600000'),
+      r,
+    );
+
+    assert.equal(r.status, 200);
+    assert.deepEqual(
+      filter,
+      new OfferFilter({
+        limit: 10,
+        publishedFrom: 1767225600000,
+        analyzed: false,
+      }),
+    );
+  });
+
+  it('getOffers: 400 si analyzed no es true/false', async () => {
+    const r = res();
+    await make({ service: {} as Service }).getOffers(
+      req('', '/offers?analyzed=yes'),
+      r,
+    );
+    assert.equal(r.status, 400);
+  });
+
   it('getOffers: 400 si limit está fuera de rango', async () => {
     const r = res();
     await make({ service: {} as Service }).getOffers(
@@ -157,5 +194,95 @@ describe('Controller', () => {
       r,
     );
     assert.equal(r.status, 400);
+  });
+
+  it('updateAnalyzed: 200 con el resultado y el servicio recibe los items', async () => {
+    let received: unknown[] = [];
+    const result = {
+      updated: [{ id: 'a', analyzed: true, updateDate: 5 }],
+      failed: [],
+    };
+    const service = {
+      updateAnalyzed: async (items: unknown[]) => {
+        received = items;
+        return result;
+      },
+    } as unknown as Service;
+    const r = res();
+
+    await make({ service }).updateAnalyzed(
+      req(JSON.stringify([{ id: 'a', analyzed: true }])),
+      r,
+    );
+
+    assert.equal(r.status, 200);
+    assert.deepEqual(JSON.parse(r.body), result);
+    assert.deepEqual(received, [
+      new OfferAnalyzed({ id: 'a', analyzed: true }),
+    ]);
+  });
+
+  it('updateAnalyzed: un fallo parcial viaja en failed con 200', async () => {
+    const service = {
+      updateAnalyzed: async () => ({
+        updated: [],
+        failed: [{ id: 'x', reason: 'Not Found' }],
+      }),
+    } as unknown as Service;
+    const r = res();
+
+    await make({ service }).updateAnalyzed(
+      req(JSON.stringify([{ id: 'x', analyzed: true }])),
+      r,
+    );
+
+    assert.equal(r.status, 207);
+    assert.deepEqual(JSON.parse(r.body).failed, [
+      { id: 'x', reason: 'Not Found' },
+    ]);
+  });
+
+  it('updateAnalyzed: todo fallido -> 207 con updated vacío', async () => {
+    const service = {
+      updateAnalyzed: async () => ({
+        updated: [],
+        failed: [{ id: 'x', reason: 'Not Found' }],
+      }),
+    } as unknown as Service;
+    const r = res();
+
+    await make({ service }).updateAnalyzed(
+      req(JSON.stringify([{ id: 'x', analyzed: true }])),
+      r,
+    );
+
+    assert.equal(r.status, 207);
+    assert.deepEqual(JSON.parse(r.body), {
+      updated: [],
+      failed: [{ id: 'x', reason: 'Not Found' }],
+    });
+  });
+
+  it('updateAnalyzed: 400 con body inválido y no llama al servicio', async () => {
+    const updateAnalyzed = mock.fn();
+    const service = { updateAnalyzed } as unknown as Service;
+    const c = make({ service });
+    const bodies = [
+      '{no',
+      JSON.stringify({ id: 'a', analyzed: true }),
+      JSON.stringify([]),
+      JSON.stringify(
+        Array.from({ length: 51 }, (_, i) => ({ id: `${i}`, analyzed: true })),
+      ),
+      JSON.stringify([{ id: 'a', analyzed: 'true' }]),
+      JSON.stringify([{ analyzed: true }]),
+      JSON.stringify([{ id: 'a' }]),
+    ];
+    for (const body of bodies) {
+      const r = res();
+      await c.updateAnalyzed(req(body), r);
+      assert.equal(r.status, 400);
+    }
+    assert.equal(updateAnalyzed.mock.callCount(), 0);
   });
 });
