@@ -1,4 +1,4 @@
-import type { AnalyzedOffer } from '@offers-api/contracts';
+import type { AnalyzedOffer } from '@job-radar/contracts';
 
 import type { Mailer } from './ports';
 import { renderDigest } from './renderDigest';

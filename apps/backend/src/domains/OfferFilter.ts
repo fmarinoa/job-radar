@@ -1,4 +1,4 @@
-import { checkSchema } from '@offers-api/utils';
+import { checkSchema } from '@job-radar/utils';
 import { z } from 'zod';
 
 import { BadRequestError } from '../errors';

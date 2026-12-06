@@ -9,4 +9,4 @@ export AWS_REGION="${AWS_REGION:-us-east-2}"
 
 rm -rf apps/backend/dist apps/analyzer/dist apps/mailer/dist
 pnpm build:all
-pnpm --filter @offers-api/infra exec cdk deploy --all --require-approval never "$@"
+pnpm --filter @job-radar/infra exec cdk deploy --all --require-approval never "$@"

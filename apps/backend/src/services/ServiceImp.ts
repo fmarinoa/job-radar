@@ -1,4 +1,4 @@
-import type { OfferPage, OfferUpdateResult } from '@offers-api/contracts';
+import type { OfferPage, OfferUpdateResult } from '@job-radar/contracts';
 
 import { Offer } from '../domains/Offer';
 import type { OfferAnalyzed } from '../domains/OfferAnalyzed';

@@ -1,4 +1,4 @@
-import type { Analysis, Offer } from '@offers-api/contracts';
+import type { Analysis, Offer } from '@job-radar/contracts';
 
 export class Match {
   offerId: string;

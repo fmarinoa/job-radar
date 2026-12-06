@@ -2,13 +2,13 @@
 
 Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*` y `packages/*`):
 
-| Paquete                 | Carpeta               | Rol                                                                                                           |
-| ----------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `@offers-api/backend`   | `apps/backend/`       | Servidor HTTP; `pnpm build:backend` genera `apps/backend/dist/`.                                              |
-| `@offers-api/infra`     | `apps/infra/`         | App AWS CDK; empaqueta `apps/backend/dist/` como el código.                                                   |
-| `@offers-api/analyzer`  | `apps/analyzer/`      | Lambda que analiza ofertas con Bedrock; `pnpm build:analyzer` genera `apps/analyzer/dist/`.                   |
-| `@offers-api/mailer`    | `apps/mailer/`        | Lambda que envía por SES un digest de las ofertas analizadas; `pnpm build:mailer` genera `apps/mailer/dist/`. |
-| `@offers-api/contracts` | `packages/contracts/` | Schemas zod y tipos compartidos por backend, analyzer y mailer; sin build (ver [Contratos](#contratos)).      |
+| Paquete                | Carpeta               | Rol                                                                                                           |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `@job-radar/backend`   | `apps/backend/`       | Servidor HTTP; `pnpm build:backend` genera `apps/backend/dist/`.                                              |
+| `@job-radar/infra`     | `apps/infra/`         | App AWS CDK; empaqueta `apps/backend/dist/` como el código.                                                   |
+| `@job-radar/analyzer`  | `apps/analyzer/`      | Lambda que analiza ofertas con Bedrock; `pnpm build:analyzer` genera `apps/analyzer/dist/`.                   |
+| `@job-radar/mailer`    | `apps/mailer/`        | Lambda que envía por SES un digest de las ofertas analizadas; `pnpm build:mailer` genera `apps/mailer/dist/`. |
+| `@job-radar/contracts` | `packages/contracts/` | Schemas zod y tipos compartidos por backend, analyzer y mailer; sin build (ver [Contratos](#contratos)).      |
 
 La raíz comparte las herramientas comunes: Biome, TypeScript, `@types/node` y husky (git hooks `.husky/`). Todos los paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/` y `data/` son relativas a `apps/backend/`; el del backend en `apps/backend/dist/`; el del analyzer en `apps/analyzer/dist/`.
 
@@ -57,7 +57,7 @@ Pasos manuales antes del primer deploy:
 3. SES: verificar el email de `ALERT_EMAIL` (la cuenta está en sandbox, el destinatario debe estar verificado).
 4. GitHub: variable `ALERT_EMAIL`, con el mismo valor en los environments `dev` y `prod`. En local no se lee ningún `.env`: `ALERT_EMAIL` y `API_KEY_HASH_<CLIENTE>` (uno por cliente de `clients.json`) deben estar exportadas en el shell antes del synth o deploy.
 
-El rol OIDC de CI (`offers-api-github-actions`, ARN en el secret `AWS_ROLE_ARN`) está en `lib/GithubDeployStack.ts`, una app CDK aparte (`bin/github.ts`) que se despliega a mano: `pnpm --filter @offers-api/infra exec cdk deploy -a "tsx bin/github.ts"`. Solo lo asumen jobs de los environments `dev` y `prod`.
+El rol OIDC de CI (`offers-api-github-actions`, ARN en el secret `AWS_ROLE_ARN`) está en `lib/GithubDeployStack.ts`, una app CDK aparte (`bin/github.ts`) que se despliega a mano: `pnpm --filter @job-radar/infra exec cdk deploy -a "tsx bin/github.ts"`. Solo lo asumen jobs de los environments `dev` y `prod`.
 
 ## Configuración y ejecución
 
@@ -72,7 +72,7 @@ Las variables de entorno del backend están declaradas en `src/env.d.ts`:
 
 ## Contratos
 
-`packages/contracts/` (`@offers-api/contracts`) define una sola vez los schemas zod y sus tipos (`z.infer`) que comparten backend, analyzer y mailer: forma de una oferta de `GET /offers`, forma del análisis guardado en DynamoDB, evento `OffersAnalyzed` (`source` y `detail-type` como constantes; `detail` es `{ matches: schemaAnalyzedOffer[] }`, con `schemaAnalyzedOffer` = `{ analysis, offer }`) y payloads de `PATCH /offers`. Exporta `schemaX` y el tipo `X` con el mismo nombre base.
+`packages/contracts/` (`@job-radar/contracts`) define una sola vez los schemas zod y sus tipos (`z.infer`) que comparten backend, analyzer y mailer: forma de una oferta de `GET /offers`, forma del análisis guardado en DynamoDB, evento `OffersAnalyzed` (`source` y `detail-type` como constantes; `detail` es `{ matches: schemaAnalyzedOffer[] }`, con `schemaAnalyzedOffer` = `{ analysis, offer }`) y payloads de `PATCH /offers`. Exporta `schemaX` y el tipo `X` con el mismo nombre base.
 
 No tiene paso de build: `exports` apunta a `src/index.ts` y esbuild lo incluye como código fuente en cada bundle de la Lambda. El backend usa contracts para los schemas y tipos puros (oferta, página, `PATCH /offers`); las entidades con lógica (`Offer`, `OfferFilter`, `OfferAnalyzed`) siguen en `src/domains/` y construyen sobre esos schemas.
 
@@ -82,7 +82,7 @@ No tiene paso de build: `exports` apunta a `src/index.ts` y esbuild lo incluye c
 
 Capas (las dependencias solo apuntan hacia adentro; solo `handler.ts` conoce todo):
 
-- `domain/`: `Match` (sobre los tipos de `@offers-api/contracts`). Sin dependencias.
+- `domain/`: `Match` (sobre los tipos de `@job-radar/contracts`). Sin dependencias.
 - `application/`: `AnalyzeOffers` (el run) y `ports.ts` (interfaces `OffersSource`, `OfferAnalyzer`, `MatchStore`, `EventPublisher`).
 - `infrastructure/`: un adaptador por port (`OffersApiClient`, `BedrockAnalyzer`, `DynamoMatchStore`, `EventBridgePublisher`) y `SsmTokenProvider`, que cachea el token entre invocaciones calientes.
 - `config.ts`: `loadConfig()` valida el entorno con zod al invocar (no al importar).
@@ -115,7 +115,7 @@ Es **at-least-once**: una oferta transitoria solo se marca después de guardar s
 
 `apps/mailer/` es una Lambda (Node 24, ESM, handler `handler` en `src/handler.ts`) disparada por una regla de EventBridge con el evento `OffersAnalyzed` del analyzer. Arma el digest directo de `detail.matches` (array de `{ analysis, offer }`), sin leer DynamoDB: ordena por score descendente, renderiza HTML y texto plano, y lo envía con SES v2 desde `MAIL_FROM` a `MAIL_TO`.
 
-Capas: `application/` (`SendDigest`, `renderDigest`, `parseEvent` y `ports.ts`) e `infrastructure/` (`SesMailer`). Los schemas vienen de `@offers-api/contracts`: `parseEvent` valida con `schemaOffersAnalyzedEvent`. `config.ts` valida las variables al invocar.
+Capas: `application/` (`SendDigest`, `renderDigest`, `parseEvent` y `ports.ts`) e `infrastructure/` (`SesMailer`). Los schemas vienen de `@job-radar/contracts`: `parseEvent` valida con `schemaOffersAnalyzedEvent`. `config.ts` valida las variables al invocar.
 
 Todo el texto viene de scraping: el HTML escapa cada valor y el link solo es `href` si es `http:` o `https:`. Es **at-least-once**: si SES falla después de aceptar el envío, un reintento puede mandar el digest dos veces.
 
@@ -145,6 +145,6 @@ Runner `node:test` + `tsx` (`node --import tsx --test "test/**/*.test.ts"`), sin
 
 - La lógica de negocio vive en las entidades de `domains/`, no en controllers ni repositorios.
 - Los logs son siempre una línea de texto: `console.*` recibe strings (`String(error)` para errores del catálogo, `JSON.stringify` para datos), nunca objetos, que CloudWatch muestra en varias líneas.
-- `domains/` no importa de ninguna otra capa del backend; solo de `@offers-api/contracts` y `@offers-api/utils`.
-- Schemas y tipos sin lógica van en `@offers-api/contracts`; lo que tiene reglas de negocio va en `domains/`.
+- `domains/` no importa de ninguna otra capa del backend; solo de `@job-radar/contracts` y `@job-radar/utils`.
+- Schemas y tipos sin lógica van en `@job-radar/contracts`; lo que tiene reglas de negocio va en `domains/`.
 - Controllers y servicios dependen de interfaces (`Service`, `DbRepository`), no de implementaciones.

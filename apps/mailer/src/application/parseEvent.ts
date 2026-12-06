@@ -1,7 +1,7 @@
 import {
   type AnalyzedOffer,
   schemaOffersAnalyzedEvent,
-} from '@offers-api/contracts';
+} from '@job-radar/contracts';
 
 import { InvalidEventError } from '../errors';
 

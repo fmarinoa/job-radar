@@ -46,4 +46,4 @@ jobs:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Deploy infrastructure
-        run: pnpm --filter @offers-api/infra exec cdk deploy --all --require-approval never
+        run: pnpm --filter @job-radar/infra exec cdk deploy --all --require-approval never

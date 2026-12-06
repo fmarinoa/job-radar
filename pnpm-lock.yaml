@@ -218,7 +218,7 @@ importers:
       '@fmarinoa/error-catalog':
         specifier: 0.2.1
         version: 0.2.1
-      '@offers-api/contracts':
+      '@job-radar/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       luxon:
@@ -249,10 +249,10 @@ importers:
       '@fmarinoa/error-catalog':
         specifier: 0.2.1
         version: 0.2.1
-      '@offers-api/contracts':
+      '@job-radar/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@offers-api/utils':
+      '@job-radar/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       luxon:
@@ -295,7 +295,7 @@ importers:
       '@fmarinoa/error-catalog':
         specifier: 0.2.1
         version: 0.2.1
-      '@offers-api/contracts':
+      '@job-radar/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       luxon:

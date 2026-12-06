@@ -1,4 +1,4 @@
-import { type Analysis, type Offer, startOfDay } from '@offers-api/contracts';
+import { type Analysis, type Offer, startOfDay } from '@job-radar/contracts';
 import { DateTime } from 'luxon';
 
 import type { Match } from '../domain/Analysis';

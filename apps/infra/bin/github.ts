@@ -9,6 +9,6 @@ new GithubDeployStack(new App(), 'OffersGithubDeployStack', {
     region: process.env.CDK_DEFAULT_REGION ?? 'us-east-2',
   },
   roleName: 'offers-api-github-actions',
-  subject: 'repo:fmarinoa@123432025/offers-api@1449555690',
+  subject: 'repo:fmarinoa@123432025/job-radar@1449555690',
   issuer: 'token.actions.githubusercontent.com',
 });

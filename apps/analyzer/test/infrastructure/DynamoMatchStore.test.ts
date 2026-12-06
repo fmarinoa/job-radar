@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { schemaOfferAnalysis } from '@offers-api/contracts';
+import { schemaOfferAnalysis } from '@job-radar/contracts';
 
 import type { Match } from '../../src/domain/Analysis';
 import { DynamoMatchStore } from '../../src/infrastructure/DynamoMatchStore';

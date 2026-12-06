@@ -1,5 +1,5 @@
-import { offerInput, startOfDay, yearMonthOf } from '@offers-api/contracts';
-import { checkSchema } from '@offers-api/utils';
+import { offerInput, startOfDay, yearMonthOf } from '@job-radar/contracts';
+import { checkSchema } from '@job-radar/utils';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 

@@ -4,7 +4,7 @@ import {
   EVENT_DETAIL_TYPE,
   EVENT_SOURCE,
   type OffersAnalyzedEventDetail,
-} from '@offers-api/contracts';
+} from '@job-radar/contracts';
 
 import type { EventPublisher } from '../application/ports';
 import type { Match } from '../domain/Analysis';

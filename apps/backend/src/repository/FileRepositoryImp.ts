@@ -1,6 +1,6 @@
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { OfferPage, OfferUpdateResult } from '@offers-api/contracts';
+import type { OfferPage, OfferUpdateResult } from '@job-radar/contracts';
 
 import type { Offer } from '../domains/Offer';
 import type { OfferAnalyzed } from '../domains/OfferAnalyzed';

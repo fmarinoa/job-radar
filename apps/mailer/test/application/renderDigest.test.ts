@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { AnalyzedOffer, Offer } from '@offers-api/contracts';
+import type { AnalyzedOffer, Offer } from '@job-radar/contracts';
 
 import { renderDigest } from '../../src/application/renderDigest';
 
