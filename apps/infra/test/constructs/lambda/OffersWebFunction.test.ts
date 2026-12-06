@@ -12,10 +12,10 @@ import { WebFunctionLogGroup } from '../../../lib/constructs/logs/WebFunctionLog
 describe('OffersWebFunction', () => {
   let t: Template;
   before(() => {
-    // El construct empaqueta <INIT_CWD>/dist: se apunta a uno temporal.
+    // El construct empaqueta <INIT_CWD>/apps/backend/dist: se apunta a uno temporal.
     const root = mkdtempSync(join(tmpdir(), 'infra-'));
-    mkdirSync(join(root, 'dist'));
-    writeFileSync(join(root, 'dist/index.mjs'), '');
+    mkdirSync(join(root, 'apps/backend/dist'), { recursive: true });
+    writeFileSync(join(root, 'apps/backend/dist/index.mjs'), '');
     process.env.INIT_CWD = root;
 
     const stack = new Stack(new App());

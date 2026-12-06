@@ -15,7 +15,7 @@ export interface OffersWebFunctionProps {
 export class OffersWebFunction extends lambda.WebFunction {
   constructor(scope: Construct, id: string, props: OffersWebFunctionProps) {
     const code = lambda.WebFunctionCode.fromAssetToManagedBucket(
-      join(process.env.INIT_CWD ?? process.cwd(), 'dist'),
+      join(process.env.INIT_CWD ?? process.cwd(), 'apps/backend/dist'),
     );
     super(scope, id, {
       webFunctionName: props.functionName,

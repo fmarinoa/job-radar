@@ -5,15 +5,17 @@ import { OffersTable } from './constructs/dynamodb/OffersTable';
 import { OffersWebFunction } from './constructs/lambda/OffersWebFunction';
 import { WebFunctionLogGroup } from './constructs/logs/WebFunctionLogGroup';
 
-export interface LambdaWebStackProps extends StackProps {
+export interface OffersApiStackProps extends StackProps {
   readonly functionName: string;
   readonly offersTableName: string;
   readonly endpointName: string;
   readonly apiClients: string;
 }
 
-export class LambdaWebStack extends Stack {
-  constructor(scope: Construct, id: string, props: LambdaWebStackProps) {
+export class OffersApiStack extends Stack {
+  readonly endpointUrl: string;
+
+  constructor(scope: Construct, id: string, props: OffersApiStackProps) {
     super(scope, id, props);
 
     const table = new OffersTable(this, 'OffersTable', {
@@ -32,8 +34,7 @@ export class LambdaWebStack extends Stack {
       apiClients: props.apiClients,
     });
 
-    new CfnOutput(this, 'WebFunctionEndpoint', {
-      value: `https://${webFunction.endpoint.domainName}`,
-    });
+    this.endpointUrl = `https://${webFunction.endpoint.domainName}`;
+    new CfnOutput(this, 'WebFunctionEndpoint', { value: this.endpointUrl });
   }
 }
