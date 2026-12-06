@@ -9,7 +9,7 @@ Servidor HTTP con `node:http` (sin framework), empaquetado con esbuild en un ún
 | `apps/backend/` | `@offers-api/backend` | Servidor HTTP (dominio, servicios, repos) |
 | `apps/infra/`   | `@offers-api/infra`   | Stack AWS CDK (DynamoDB + Web Function)   |
 
-La raíz comparte Biome, TypeScript y `@types/node` (`tsconfig.base.json`).
+La raíz comparte Biome, TypeScript (`tsconfig.base.json`), `@types/node` y husky (git hooks).
 
 ## Requisitos
 

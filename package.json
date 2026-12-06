@@ -19,7 +19,8 @@
     "deploy:lambda": "bash scripts/deploy.sh dev",
     "actions:update": "bash scripts/update-actions.sh",
     "token:generate": "bash scripts/generate-token.sh",
-    "client:key": "bash scripts/set-client-key.sh"
+    "client:key": "bash scripts/set-client-key.sh",
+    "prepare": "husky"
   },
   "keywords": [],
   "author": {
@@ -42,6 +43,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
     "@types/node": "26.6.6",
+    "husky": "9.1.7",
     "typescript": "7.0.2"
   }
 }
