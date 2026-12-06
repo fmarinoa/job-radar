@@ -29,6 +29,7 @@ export class MailerFunction extends lambda.Function {
       environment: {
         MAIL_FROM: props.mailFrom,
         MAIL_TO: props.mailTo,
+        NODE_OPTIONS: '--enable-source-maps',
       },
     });
 

@@ -52,6 +52,7 @@ describe('AnalyzerFunction', () => {
           API_TOKEN_PARAM: '/offers-api/dev/analyzer-token',
           OFFER_ANALYSIS_TABLE: Match.anyValue(),
           MODEL_ID: 'us.anthropic.claude-haiku-4-5-20251001-v1:0',
+          NODE_OPTIONS: '--enable-source-maps',
         },
       },
     }));

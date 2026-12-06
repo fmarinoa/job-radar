@@ -47,6 +47,7 @@ describe('MailerFunction', () => {
         Variables: Match.objectLike({
           MAIL_FROM: 'ofertas@mail.test.dev',
           MAIL_TO: 'a@b.co',
+          NODE_OPTIONS: '--enable-source-maps',
         }),
       },
     }));

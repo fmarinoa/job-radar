@@ -40,6 +40,7 @@ export class AnalyzerFunction extends lambda.Function {
         API_TOKEN_PARAM: props.apiTokenParam,
         OFFER_ANALYSIS_TABLE: props.table.tableName,
         MODEL_ID,
+        NODE_OPTIONS: '--enable-source-maps',
       },
     });
 

@@ -33,6 +33,7 @@ export class OffersWebFunction extends lambda.WebFunction {
         PROVIDER_DB: 'dynamo',
         OFFERS_TABLE_NAME: props.table.tableName,
         API_CLIENTS: props.apiClients,
+        NODE_OPTIONS: '--enable-source-maps',
       },
     });
 

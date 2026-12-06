@@ -46,6 +46,7 @@ describe('OffersWebFunction', () => {
           PROVIDER_DB: 'dynamo',
           OFFERS_TABLE_NAME: Match.anyValue(),
           API_CLIENTS: '[{"name":"c"}]',
+          NODE_OPTIONS: '--enable-source-maps',
           AWS_LAMBDA_NODEJS_ENTRYPOINT: 'index.mjs',
         },
       }),
