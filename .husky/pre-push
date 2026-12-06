@@ -1,2 +1,4 @@
-pnpm typecheck
-pnpm test
+# Solo los paquetes cambiados desde origin/main y sus dependientes; el CI de la PR corre todo.
+# `!offers-api` excluye la raíz: su `test` es `pnpm -r test` y correría todos los paquetes.
+pnpm --filter "...[origin/main]" --filter "!offers-api" typecheck
+pnpm --filter "...[origin/main]" --filter "!offers-api" test
