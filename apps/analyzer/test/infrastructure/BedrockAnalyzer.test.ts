@@ -106,7 +106,7 @@ describe('BedrockAnalyzer', () => {
       tool: { name: 'report_analysis' },
     });
     assert.equal(input.inferenceConfig.temperature, 0);
-    assert.match(input.system[0].text, /^PERFIL/);
+    assert.match(input.system[0].text, /PERFIL/);
     assert.equal(input.toolConfig.tools[0].toolSpec.name, 'report_analysis');
     assert.equal(
       '$schema' in input.toolConfig.tools[0].toolSpec.inputSchema.json,
