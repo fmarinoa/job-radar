@@ -1,6 +1,3 @@
-// Valida ENVIRONMENT al importarse (y carga su .env): falla en el synth, no en runtime.
-import { existsSync } from 'node:fs';
-
 const Environments = {
   DEV: 'dev',
   PROD: 'prod',
@@ -21,9 +18,5 @@ if (!isValidEnvironment(rawEnvironment)) {
 }
 
 export const environment: Environment = rawEnvironment;
-
-// Local: apps/infra/.env.<environment> (gitignored). Lo ya exportado en el shell/CI tiene prioridad.
-const envFile = new URL(`../../.env.${environment}`, import.meta.url);
-if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const suffix = environmentNameMap.get(environment);

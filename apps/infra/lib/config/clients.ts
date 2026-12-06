@@ -1,6 +1,5 @@
 // Valida las apps cliente (clients.json + API_KEY_HASH_<NOMBRE>) al importarse: falla en el synth.
 import clientsFile from './clients.json' with { type: 'json' };
-import './environment'; // carga .env.<environment> antes de leer API_KEY_HASH_*
 
 // `expirationDate` ISO 8601 en el JSON; el backend recibe epoch millis.
 export const clients = clientsFile.map(({ name, expirationDate: iso }) => {

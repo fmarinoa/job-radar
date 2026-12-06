@@ -6,7 +6,7 @@
   "scripts": {
     "synth": "cdk synth",
     "diff": "cdk diff",
-    "deploy": "ENVIRONMENT=dev cdk deploy --require-approval never",
+    "deploy": "ENVIRONMENT=dev cdk deploy --all --require-approval never",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test",
     "test": "node --import tsx --test \"test/**/*.test.ts\""
   },

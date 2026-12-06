@@ -5,17 +5,17 @@ import { before, it } from 'node:test';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 
-import { LambdaWebStack } from '../lib/LambdaWebStack';
+import { OffersApiStack } from '../lib/OffersApiStack';
 
 let t: Template;
 before(() => {
   const root = mkdtempSync(join(tmpdir(), 'infra-'));
-  mkdirSync(join(root, 'dist'));
-  writeFileSync(join(root, 'dist/index.mjs'), '');
+  mkdirSync(join(root, 'apps/backend/dist'), { recursive: true });
+  writeFileSync(join(root, 'apps/backend/dist/index.mjs'), '');
   process.env.INIT_CWD = root;
 
   t = Template.fromStack(
-    new LambdaWebStack(new App(), 'S', {
+    new OffersApiStack(new App(), 'S', {
       functionName: 'OffersLambdaTest',
       offersTableName: 'OffersTest',
       endpointName: 'dev',
@@ -24,7 +24,7 @@ before(() => {
   );
 });
 
-it('LambdaWebStack: compone tabla, log group, función y endpoint', () => {
+it('OffersApiStack: compone tabla, log group, función y endpoint', () => {
   t.resourceCountIs('AWS::DynamoDB::Table', 1);
   t.hasResourceProperties('AWS::Logs::LogGroup', {
     LogGroupName: '/aws/lambda/web/OffersLambdaTest',
@@ -33,7 +33,7 @@ it('LambdaWebStack: compone tabla, log group, función y endpoint', () => {
   t.resourceCountIs('AWS::Lambda::WebFunctionEndpoint', 1);
 });
 
-it('LambdaWebStack: expone la salida WebFunctionEndpoint con https://', () =>
+it('OffersApiStack: expone la salida WebFunctionEndpoint con https://', () =>
   t.hasOutput('WebFunctionEndpoint', {
     Value: {
       'Fn::Join': [
