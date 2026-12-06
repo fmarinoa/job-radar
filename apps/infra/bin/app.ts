@@ -9,6 +9,7 @@ import {
 } from '../lib/config';
 import { OffersAnalysisStack } from '../lib/OffersAnalysisStack';
 import { OffersApiStack } from '../lib/OffersApiStack';
+import { OffersMailStack } from '../lib/OffersMailStack';
 
 const app = new App();
 const env = {
@@ -26,7 +27,14 @@ const web = new OffersApiStack(app, `LambdaWebStack${suffix}`, {
   apiClients: JSON.stringify(clients),
 });
 
-new OffersAnalysisStack(app, `OffersAnalysisStack${suffix}`, {
+// Compartido por dev y prod (sin sufijo): exige el mismo ALERT_EMAIL en ambos.
+const mail = new OffersMailStack(app, 'OffersMailStack', {
+  env,
+  mailDomain,
+  alertEmail,
+});
+
+const analysis = new OffersAnalysisStack(app, `OffersAnalysisStack${suffix}`, {
   env,
   analyzerFunctionName: `OffersAnalyzer${suffix}`,
   mailerFunctionName: `OffersMailer${suffix}`,
@@ -36,3 +44,4 @@ new OffersAnalysisStack(app, `OffersAnalysisStack${suffix}`, {
   alertEmail,
   mailDomain,
 });
+analysis.addStackDependency(mail);

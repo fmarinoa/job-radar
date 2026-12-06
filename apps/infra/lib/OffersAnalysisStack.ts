@@ -1,4 +1,5 @@
 import { Stack, type StackProps } from 'aws-cdk-lib';
+import * as ses from 'aws-cdk-lib/aws-ses';
 import type { Construct } from 'constructs';
 
 import { ErrorsAlarms } from './constructs/alarms/ErrorsAlarms';
@@ -7,7 +8,6 @@ import { AnalysisRule } from './constructs/events/AnalysisRule';
 import { AnalyzerFunction } from './constructs/lambda/AnalyzerFunction';
 import { MailerFunction } from './constructs/lambda/MailerFunction';
 import { FunctionLogGroup } from './constructs/logs/FunctionLogGroup';
-import { MailIdentities } from './constructs/ses/MailIdentities';
 
 export interface OffersAnalysisStackProps extends StackProps {
   readonly analyzerFunctionName: string;
@@ -27,10 +27,10 @@ export class OffersAnalysisStack extends Stack {
       tableName: props.analysisTableName,
     });
 
-    const identities = new MailIdentities(this, 'MailIdentities', {
-      mailDomain: props.mailDomain,
-      alertEmail: props.alertEmail,
-    });
+    // Las crea OffersMailStack (compartido por dev y prod); aquí solo se referencian.
+    const identities = [props.mailDomain, props.alertEmail].map((name, i) =>
+      ses.EmailIdentity.fromEmailIdentityName(this, `MailIdentity${i}`, name),
+    );
 
     const analyzer = new AnalyzerFunction(this, 'AnalyzerFunction', {
       functionName: props.analyzerFunctionName,
@@ -46,7 +46,7 @@ export class OffersAnalysisStack extends Stack {
       functionName: props.mailerFunctionName,
       mailFrom: `ofertas@${props.mailDomain}`,
       mailTo: props.alertEmail,
-      identities: [identities.domainIdentity, identities.recipientIdentity],
+      identities,
       logGroup: new FunctionLogGroup(this, 'MailerLogs', {
         functionName: props.mailerFunctionName,
       }),
