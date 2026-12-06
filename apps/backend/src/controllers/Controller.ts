@@ -44,8 +44,6 @@ export class Controller {
       throw new BadRequestError({ message: 'Invalid request body' });
     }
 
-    console.log('createOffer: body', body);
-
     const result = await this.props.service.createOffers(
       Offer.instanceForCreate(body),
     );
