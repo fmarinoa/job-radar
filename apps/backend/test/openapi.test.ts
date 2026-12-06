@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import {
+  schemaOfferUpdateResult,
+  schemaOfferUpdates,
+} from '@offers-api/contracts';
 import { z } from 'zod';
 
-import {
-  schemaForUpdate,
-  schemaUpdateResult,
-} from '../src/domains/OfferAnalyzed';
 import { schema as offerFilter } from '../src/domains/OfferFilter';
 import { buildOpenApi } from '../src/openapi';
 
@@ -56,8 +56,8 @@ test('buildOpenApi: PATCH con body y 200 y GET con los query nuevos', () => {
     {
       route: 'PATCH /offers',
       summary: 's',
-      body: schemaForUpdate,
-      response: { status: 200, schema: schemaUpdateResult },
+      body: schemaOfferUpdates,
+      response: { status: 200, schema: schemaOfferUpdateResult },
       extraStatuses: [207],
     },
   ]) as unknown as Paths;

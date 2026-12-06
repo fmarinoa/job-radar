@@ -1,17 +1,7 @@
-import { z } from 'zod';
+import { schemaOfferUpdates } from '@offers-api/contracts';
+import { checkSchema } from '@offers-api/utils';
 
-import { parse } from './parse';
-
-const analyzed = z.object({ id: z.string(), analyzed: z.boolean() });
-
-export const schemaForUpdate = z.array(analyzed).min(1).max(50);
-
-export const schemaUpdateResult = z.object({
-  updated: z.array(analyzed.extend({ updateDate: z.number() })),
-  failed: z.array(z.object({ id: z.string(), reason: z.string() })),
-});
-
-export type OfferUpdateResult = z.infer<typeof schemaUpdateResult>;
+import { BadRequestError } from '../errors';
 
 export class OfferAnalyzed {
   id: string;
@@ -25,6 +15,8 @@ export class OfferAnalyzed {
   }
 
   static instance(data: unknown) {
-    return parse(schemaForUpdate, data).map((item) => new OfferAnalyzed(item));
+    return checkSchema(schemaOfferUpdates, data, BadRequestError).map(
+      (item) => new OfferAnalyzed(item),
+    );
   }
 }

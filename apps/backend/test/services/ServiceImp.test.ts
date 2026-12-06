@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
+import type { OfferPage } from '@offers-api/contracts';
 
-import { Offer, type OfferPage } from '../../src/domains/Offer';
+import { Offer } from '../../src/domains/Offer';
 import { OfferFilter } from '../../src/domains/OfferFilter';
 import type { DbRepository } from '../../src/repository/DbRepository';
 import { ServiceImp } from '../../src/services/ServiceImp';

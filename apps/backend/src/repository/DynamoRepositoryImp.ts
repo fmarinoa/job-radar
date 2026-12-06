@@ -9,13 +9,15 @@ import {
   type QueryCommandOutput,
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
+import {
+  type OfferPage,
+  type OfferUpdateResult,
+  yearMonthOf,
+} from '@offers-api/contracts';
 import { DateTime } from 'luxon';
 
-import { Offer, type OfferPage } from '../domains/Offer';
-import type {
-  OfferAnalyzed,
-  OfferUpdateResult,
-} from '../domains/OfferAnalyzed';
+import type { Offer } from '../domains/Offer';
+import type { OfferAnalyzed } from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
 import { marshalOffer, unmarshalOffer } from './common';
 import type { DbRepository } from './DbRepository';
@@ -97,13 +99,13 @@ export class DynamoRepositoryImp implements DbRepository {
     analyzed,
   }: OfferFilter): Promise<OfferPage> {
     const { tableName, client } = this.props;
-    const currentMonth = Offer.publishedMonthOf();
+    const currentMonth = yearMonthOf(DateTime.now());
     const firstMonth =
       publishedFrom === undefined
         ? FIRST_PUBLISHED_MONTH
         : Math.max(
             FIRST_PUBLISHED_MONTH,
-            Offer.publishedMonthOf(DateTime.fromMillis(publishedFrom)),
+            yearMonthOf(DateTime.fromMillis(publishedFrom)),
           );
     const cursor = nextToken
       ? JSON.parse(Buffer.from(nextToken, 'base64url').toString())
