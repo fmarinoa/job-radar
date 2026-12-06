@@ -17,7 +17,11 @@ import { SsmTokenProvider } from './infrastructure/SsmTokenProvider';
 // Clientes y token a nivel de modulo: el token sobrevive entre invocaciones calientes.
 const ssm = new SSMClient({});
 const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
-const bedrock = new BedrockRuntimeClient({});
+// Adaptive: el SDK limita su propio ritmo ante 429 de Bedrock (cuota on-demand baja).
+const bedrock = new BedrockRuntimeClient({
+  retryMode: 'adaptive',
+  maxAttempts: 6,
+});
 const events = new EventBridgeClient({});
 
 let tokens: SsmTokenProvider | undefined;
