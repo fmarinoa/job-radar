@@ -121,16 +121,18 @@ describe('AnalyzeOffers', () => {
 
     await usecase.run();
 
+    // Una línea de JSON por oferta (consultable con Logs Insights).
     const logged = log.mock.calls
+      .map((c) => String(c.arguments[0]))
+      .filter((line) => line.includes('"offer analyzed"'))
       .map(
-        (c) =>
-          c.arguments[0] as {
-            message?: string;
-            offerId?: string;
-            score?: number;
+        (line) =>
+          JSON.parse(line) as {
+            message: string;
+            offerId: string;
+            score: number;
           },
-      )
-      .filter((a) => a?.message === 'offer analyzed');
+      );
     assert.deepEqual(logged[0], {
       message: 'offer analyzed',
       offerId: 'a',
