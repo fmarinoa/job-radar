@@ -1,9 +1,14 @@
 import http from 'node:http';
+import {
+  schemaOfferPage,
+  schemaOfferUpdateResult,
+  schemaOfferUpdates,
+  schemaResponse,
+} from '@offers-api/contracts';
 
 import { AWS_LAMBDA_HTTP_ENDPOINT } from '.';
 import { controller } from './controllers';
-import { schemaForCreate, schemaOffer, schemaOfferPage } from './domains/Offer';
-import { schemaForUpdate, schemaUpdateResult } from './domains/OfferAnalyzed';
+import { schemaForCreate } from './domains/Offer';
 import { schema as offerFilter } from './domains/OfferFilter';
 import { NotFoundError } from './errors';
 import { withAuth } from './middlewares/auth';
@@ -18,7 +23,7 @@ const api: (RouteDoc & { handler: Handler })[] = [
     handler: (req, res) => controller.createOffer(req, res),
     summary: 'Create offers',
     body: schemaForCreate,
-    response: { status: 201, schema: schemaOffer },
+    response: { status: 201, schema: schemaResponse },
   },
   {
     route: 'GET /offers',
@@ -31,8 +36,8 @@ const api: (RouteDoc & { handler: Handler })[] = [
     route: 'PATCH /offers',
     handler: (req, res) => controller.updateAnalyzed(req, res),
     summary: 'Mark offers as analyzed',
-    body: schemaForUpdate,
-    response: { status: 200, schema: schemaUpdateResult },
+    body: schemaOfferUpdates,
+    response: { status: 200, schema: schemaOfferUpdateResult },
     extraStatuses: [207],
   },
 ];

@@ -1,6 +1,7 @@
+import { checkSchema } from '@offers-api/utils';
 import { z } from 'zod';
 
-import { parse } from './parse';
+import { BadRequestError } from '../errors';
 
 export const schema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -25,6 +26,6 @@ export class OfferFilter {
   }
 
   static instance(data: unknown) {
-    return new OfferFilter(parse(schema, data));
+    return new OfferFilter(checkSchema(schema, data, BadRequestError));
   }
 }

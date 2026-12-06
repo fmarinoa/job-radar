@@ -1,8 +1,10 @@
-import type { Offer, OfferPage } from '../domains/Offer';
 import type {
-  OfferAnalyzed,
+  Offer,
+  OfferPage,
   OfferUpdateResult,
-} from '../domains/OfferAnalyzed';
+} from '@offers-api/contracts';
+
+import type { OfferAnalyzed } from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
 
 export interface DbRepository {

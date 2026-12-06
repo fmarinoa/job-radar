@@ -1,11 +1,9 @@
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import type { OfferPage, OfferUpdateResult } from '@offers-api/contracts';
 
-import type { Offer, OfferPage } from '../domains/Offer';
-import type {
-  OfferAnalyzed,
-  OfferUpdateResult,
-} from '../domains/OfferAnalyzed';
+import type { Offer } from '../domains/Offer';
+import type { OfferAnalyzed } from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
 import { marshalOffer, unmarshalOffer } from './common';
 import type { DbRepository } from './DbRepository';

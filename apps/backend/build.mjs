@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const config = {
@@ -13,7 +13,7 @@ const config = {
   banner: {
     js: "import { createRequire } from 'node:module';const require = createRequire(import.meta.url);",
   },
-  outfile: join(process.env.INIT_CWD ?? process.cwd(), 'dist/index.mjs'),
+  outfile: fileURLToPath(new URL('./dist/index.mjs', import.meta.url)),
 };
 
 await build(config);
