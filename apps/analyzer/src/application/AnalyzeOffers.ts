@@ -1,4 +1,3 @@
-import { CatalogError } from '@fmarinoa/error-catalog';
 import { type Analysis, type Offer, startOfDay } from '@offers-api/contracts';
 import { DateTime } from 'luxon';
 
@@ -55,27 +54,27 @@ export class AnalyzeOffers {
         if (r.status === 'fulfilled') {
           analyzed.push({ offer, analysis: r.value });
           const { score, verdict, hardFilterViolated } = r.value;
-          console.log({
-            message: 'offer analyzed',
-            offerId: offer.id,
-            title: offer.title,
-            score,
-            verdict,
-            hardFilterViolated,
-          });
+          console.log(
+            JSON.stringify({
+              message: 'offer analyzed',
+              offerId: offer.id,
+              title: offer.title,
+              score,
+              verdict,
+              hardFilterViolated,
+            }),
+          );
         } else if (r.reason instanceof InvalidAnalysisError) {
           // Permanente: se marca para no reintentarla nunca.
           console.error(
-            `invalid analysis, skipping offer ${offer.id}`,
-            plain(r.reason),
+            `invalid analysis, skipping offer ${offer.id}: ${String(r.reason)}`,
           );
           skipped.push(offer);
         } else {
           // Transitoria: no se marca, el run falla y la siguiente corrida reintenta.
           failed++;
           console.error(
-            `analysis failed for offer ${offer.id}`,
-            plain(r.reason),
+            `analysis failed for offer ${offer.id}: ${String(r.reason)}`,
           );
         }
       });
@@ -98,7 +97,9 @@ export class AnalyzeOffers {
     ];
     const patchFailed = toMark.length ? await offers.markAnalyzed(toMark) : [];
     if (patchFailed.length) {
-      console.error('PATCH reported failed ids', patchFailed);
+      console.error(
+        `PATCH reported failed ids: ${JSON.stringify(patchFailed)}`,
+      );
     }
 
     const summary: RunSummary = {
@@ -118,7 +119,3 @@ export class AnalyzeOffers {
     return summary;
   }
 }
-
-// Objeto plano para logs: Lambda lo emite como JSON sin escapes (como withErrors del backend).
-const plain = (error: unknown) =>
-  error instanceof CatalogError ? JSON.parse(String(error)) : error;

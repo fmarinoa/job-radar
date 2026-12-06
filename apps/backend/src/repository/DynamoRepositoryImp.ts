@@ -19,6 +19,7 @@ import { DateTime } from 'luxon';
 import type { Offer } from '../domains/Offer';
 import type { OfferAnalyzed } from '../domains/OfferAnalyzed';
 import type { OfferFilter } from '../domains/OfferFilter';
+import { InternalError } from '../errors';
 import { marshalOffer, unmarshalOffer } from './common';
 import type { DbRepository } from './DbRepository';
 
@@ -85,7 +86,9 @@ export class DynamoRepositoryImp implements DbRepository {
       } else if (r.reason instanceof ConditionalCheckFailedException) {
         result.failed.push({ id, reason: 'Not Found' });
       } else {
-        console.error(r.reason);
+        console.error(
+          String(new InternalError({ detail: { id, error: r.reason } })),
+        );
         result.failed.push({ id, reason: 'Internal Server Error' });
       }
     });

@@ -56,8 +56,8 @@ export const handler = async () => {
       lookbackDays: config.lookbackDays,
     }).run();
   } catch (error) {
-    // Objeto plano: Lambda lo emite como JSON en los logs, sin escapes.
-    if (error instanceof CatalogError) console.error(JSON.parse(String(error)));
+    // Una línea: toString() del catálogo es JSON en una línea (un objeto se vería multilínea en CloudWatch).
+    if (error instanceof CatalogError) console.error(String(error));
     throw error;
   }
 };

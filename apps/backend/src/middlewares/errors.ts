@@ -16,8 +16,8 @@ export const withErrors =
         error instanceof CatalogError
           ? error
           : new InternalError({ detail: error });
-      // Objeto plano: Lambda lo emite como JSON en los logs, sin escapes.
-      console.error(JSON.parse(String(e)));
+      // Una línea: toString() del catálogo es JSON en una línea (un objeto se vería multilínea en CloudWatch).
+      console.error(String(e));
       if (res.headersSent) return res.end();
       res.writeHead(e.statusCode, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(e));

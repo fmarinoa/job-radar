@@ -10,7 +10,7 @@ Monorepo pnpm (`pnpm-workspace.yaml` → `apps/*` y `packages/*`):
 | `@offers-api/mailer`    | `apps/mailer/`        | Lambda que envía por SES un digest de las ofertas analizadas; `pnpm build:mailer` genera `apps/mailer/dist/`. |
 | `@offers-api/contracts` | `packages/contracts/` | Schemas zod y tipos compartidos por backend, analyzer y mailer; sin build (ver [Contratos](#contratos)).      |
 
-La raíz comparte las herramientas comunes: Biome, TypeScript y `@types/node`. Todos los paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/` y `data/` son relativas a `apps/backend/`; el del backend en `apps/backend/dist/`; el del analyzer en `apps/analyzer/dist/`.
+La raíz comparte las herramientas comunes: Biome, TypeScript, `@types/node` y husky (git hooks `.husky/`). Todos los paquetes extienden `tsconfig.base.json`, y los scripts de la raíz delegan con `pnpm --filter`. Las rutas `src/` y `data/` son relativas a `apps/backend/`; el del backend en `apps/backend/dist/`; el del analyzer en `apps/analyzer/dist/`.
 
 Servidor HTTP con `node:http` y router manual, sin framework. La aplicación se compila como un bundle ESM para Node.js 24 en `apps/backend/dist/index.mjs`; `src/serve.ts` es el punto de entrada y no exporta un handler de Lambda.
 
@@ -96,7 +96,7 @@ Variables de entorno:
 - `MATCH_THRESHOLD`: score mínimo para considerar match; por defecto `70`.
 - `LOOKBACK_DAYS`: días hacia atrás; por defecto `7`. `publishedFrom` es el inicio de ese día en `America/Lima`.
 
-Si falta una obligatoria, el error nombra la variable. Los errores son el catálogo de `@fmarinoa/error-catalog` (`src/errors.ts`, mismo paquete que el backend): `statusCode` es semántico, no HTTP; la info variable va en `detail` y `handler.ts` loguea cada `CatalogError` como objeto plano antes de relanzarlo.
+Si falta una obligatoria, el error nombra la variable. Los errores son el catálogo de `@fmarinoa/error-catalog` (`src/errors.ts`, mismo paquete que el backend): `statusCode` es semántico, no HTTP; la info variable va en `detail` y `handler.ts` loguea cada `CatalogError` con `String(error)` (una línea de JSON) antes de relanzarlo.
 
 Flujo, en este orden:
 
@@ -144,6 +144,7 @@ Runner `node:test` + `tsx` (`node --import tsx --test "test/**/*.test.ts"`), sin
 ## Reglas
 
 - La lógica de negocio vive en las entidades de `domains/`, no en controllers ni repositorios.
+- Los logs son siempre una línea de texto: `console.*` recibe strings (`String(error)` para errores del catálogo, `JSON.stringify` para datos), nunca objetos, que CloudWatch muestra en varias líneas.
 - `domains/` no importa de ninguna otra capa del backend; solo de `@offers-api/contracts` y `@offers-api/utils`.
 - Schemas y tipos sin lógica van en `@offers-api/contracts`; lo que tiene reglas de negocio va en `domains/`.
 - Controllers y servicios dependen de interfaces (`Service`, `DbRepository`), no de implementaciones.
