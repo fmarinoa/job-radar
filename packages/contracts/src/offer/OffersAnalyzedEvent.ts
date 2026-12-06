@@ -11,7 +11,8 @@ export const schemaAnalyzedOffer = z.object({
   offer: schemaOffer,
 });
 
-export const detailSchema = z.array(schemaAnalyzedOffer);
+// EventBridge exige que `detail` sea un objeto JSON: un array lo rechaza con MalformedDetail.
+export const detailSchema = z.object({ matches: z.array(schemaAnalyzedOffer) });
 
 export const schemaOffersAnalyzedEvent = z.object({
   source: z.literal(EVENT_SOURCE),

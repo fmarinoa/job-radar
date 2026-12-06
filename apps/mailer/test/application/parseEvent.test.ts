@@ -35,21 +35,29 @@ const event = (detail: unknown) => ({
 
 describe('parseEvent', () => {
   it('devuelve el detail (analysis + offer) de un evento valido', () => {
-    assert.deepEqual(parseEvent(event([item])), [item]);
+    assert.deepEqual(parseEvent(event({ matches: [item] })), [item]);
   });
 
   it('ignora campos extra de EventBridge', () => {
     assert.deepEqual(
-      parseEvent({ ...event([item]), id: 'evt-1', account: '123' }),
+      parseEvent({
+        ...event({ matches: [item] }),
+        id: 'evt-1',
+        account: '123',
+      }),
       [item],
     );
   });
 
   for (const [name, input] of [
-    ['source distinto', { ...event([item]), source: 'otro' }],
-    ['detail-type distinto', { ...event([item]), 'detail-type': 'Otro' }],
+    ['source distinto', { ...event({ matches: [item] }), source: 'otro' }],
+    [
+      'detail-type distinto',
+      { ...event({ matches: [item] }), 'detail-type': 'Otro' },
+    ],
     ['detail con la forma vieja { ids }', event({ ids: ['a'] })],
-    ['item sin offer', event([{ analysis: item.analysis }])],
+    ['detail como array (EventBridge lo rechaza)', event([item])],
+    ['item sin offer', event({ matches: [{ analysis: item.analysis }] })],
     ['evento nulo', null],
   ] as const) {
     it(`rechaza ${name}`, () => {

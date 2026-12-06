@@ -1,11 +1,11 @@
 import {
-  type OffersAnalyzedEventDetail,
+  type AnalyzedOffer,
   schemaOffersAnalyzedEvent,
 } from '@offers-api/contracts';
 
 import { InvalidEventError } from '../errors';
 
-export function parseEvent(event: unknown): OffersAnalyzedEventDetail {
+export function parseEvent(event: unknown): AnalyzedOffer[] {
   const parsed = schemaOffersAnalyzedEvent.safeParse(event);
   if (!parsed.success) {
     throw InvalidEventError.fromIssues(
@@ -13,5 +13,5 @@ export function parseEvent(event: unknown): OffersAnalyzedEventDetail {
       parsed.error.issues,
     );
   }
-  return parsed.data.detail;
+  return parsed.data.detail.matches;
 }

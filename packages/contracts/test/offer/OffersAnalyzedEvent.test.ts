@@ -32,7 +32,7 @@ const item = {
 const event = {
   source: 'offers.analyzer',
   'detail-type': 'OffersAnalyzed',
-  detail: [item],
+  detail: { matches: [item] },
 };
 
 describe('schemaAnalyzedOffer', () => {
@@ -69,12 +69,16 @@ describe('schemaOffersAnalyzedEvent', () => {
     );
   });
 
-  it('falla si falta detail o tiene la forma vieja { ids }', () => {
+  it('falla si falta detail, si es un array o tiene la forma vieja { ids }', () => {
     const { detail: _, ...noDetail } = event;
     assert.equal(schemaOffersAnalyzedEvent.safeParse(noDetail).success, false);
     assert.equal(
       schemaOffersAnalyzedEvent.safeParse({ ...event, detail: { ids: ['a'] } })
         .success,
+      false,
+    );
+    assert.equal(
+      schemaOffersAnalyzedEvent.safeParse({ ...event, detail: [item] }).success,
       false,
     );
   });
