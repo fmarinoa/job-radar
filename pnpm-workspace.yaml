@@ -1,8 +1,9 @@
 packages:
   - apps/*
+  - packages/*
 
 allowBuilds:
   esbuild: true
 
 minimumReleaseAgeExclude:
-  - "@fmarinoa/error-catalog@0.2.0"
+  - "@fmarinoa/error-catalog@0.2.0 || 0.2.1"
