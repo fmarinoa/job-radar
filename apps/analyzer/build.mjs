@@ -8,6 +8,10 @@ const config = {
   target: 'node24',
   format: 'esm',
   minify: true,
+  // Stack traces con archivo:línea de src/ (requiere NODE_OPTIONS=--enable-source-maps).
+  sourcemap: true,
+  sourcesContent: false,
+  keepNames: true,
   legalComments: 'none',
   loader: { '.md': 'text' },
   // ESM bundle: CJS deps (AWS SDK) call require('node:*'), which esbuild can't resolve in ESM
