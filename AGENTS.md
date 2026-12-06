@@ -12,10 +12,11 @@ Ver [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Convenciones
 
-- Monorepo pnpm: `apps/backend` (servidor) y `apps/infra` (CDK). Dependencias por paquete (`pnpm --filter <pkg> add`); la raíz solo tiene Biome, TypeScript y `@types/node`.
+- Monorepo pnpm: `apps/backend` (servidor) y `apps/infra` (CDK). Dependencias por paquete (`pnpm --filter <pkg> add`); la raíz solo tiene Biome, TypeScript, `@types/node` y husky.
 - `.npmrc` tiene `save-exact=true`: las dependencias se fijan sin `^`.
 - `pnpm-workspace.yaml` (`allowBuilds`) solo permite scripts de build de `esbuild`; una dependencia nueva con postinstall necesita agregarse ahí.
 - `verbatimModuleSyntax` activo: imports solo de tipos deben usar `import type`.
 - Imports relativos sin extensión (resueltos por esbuild/tsx, `module: preserve`).
 - Biome: comillas simples, 2 espacios, organize imports; `dist/` excluido.
+- Git hooks (husky, se activan con `pnpm install` vía `prepare`): `pre-commit` corre `biome check --staged` (lee el working tree, no el index); `pre-push` corre `pnpm typecheck` y `pnpm test`. Saltar con `--no-verify` solo en emergencia.
 - Commits: Ingles con el siguiente formato `<feat|fix|chore|etc...>(<scope>):<small description>`
