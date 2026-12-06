@@ -1,4 +1,4 @@
-import type { OffersAnalyzedEventDetail } from '@offers-api/contracts';
+import type { AnalyzedOffer } from '@offers-api/contracts';
 
 import type { Mailer } from './ports';
 import { renderDigest } from './renderDigest';
@@ -10,7 +10,7 @@ interface SendDigestProps {
 export class SendDigest {
   constructor(private readonly props: SendDigestProps) {}
 
-  async run(offers: OffersAnalyzedEventDetail): Promise<void> {
+  async run(offers: AnalyzedOffer[]): Promise<void> {
     const { mailer } = this.props;
 
     const uniqueOffers = Array.from(

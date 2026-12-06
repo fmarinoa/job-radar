@@ -1,8 +1,4 @@
-import {
-  type AnalyzedOffer,
-  APPLICATION_ZONE,
-  type OffersAnalyzedEventDetail,
-} from '@offers-api/contracts';
+import { type AnalyzedOffer, APPLICATION_ZONE } from '@offers-api/contracts';
 import { DateTime } from 'luxon';
 
 import { escapeHtml } from './escapeHtml';
@@ -64,7 +60,7 @@ const textCard = (item: AnalyzedOffer): string => {
 
 // Pura: no toca AWS ni el reloj; `now` define la fecha del asunto en America/Lima.
 export function renderDigest(
-  items: OffersAnalyzedEventDetail,
+  items: AnalyzedOffer[],
   now: number = Date.now(),
 ): Digest {
   const sorted = [...items].sort((a, b) => b.analysis.score - a.analysis.score);

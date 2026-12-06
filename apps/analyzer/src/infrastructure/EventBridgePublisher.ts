@@ -31,16 +31,18 @@ export class EventBridgePublisher implements EventPublisher {
     );
     if (out.FailedEntryCount) {
       throw new EventPublishError({
-        detail: { failedEntries: out.FailedEntryCount },
+        detail: {
+          failedEntries: out.FailedEntryCount,
+          errors: out.Entries?.filter((e) => e.ErrorCode).map(
+            ({ ErrorCode, ErrorMessage }) => ({ ErrorCode, ErrorMessage }),
+          ),
+        },
       });
     }
   }
 }
 
 // Tipado con el contrato: si el shape diverge, no compila.
-const toEventDetail = (macthes: Match[]): OffersAnalyzedEventDetail => {
-  return macthes.map((m) => ({
-    analysis: m.analysis,
-    offer: m.offer,
-  }));
-};
+const toEventDetail = (matches: Match[]): OffersAnalyzedEventDetail => ({
+  matches: matches.map(({ analysis, offer }) => ({ analysis, offer })),
+});
