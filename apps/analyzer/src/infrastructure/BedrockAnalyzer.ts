@@ -72,7 +72,9 @@ export class BedrockAnalyzer implements OfferAnalyzer {
 }
 
 const buildSystemPrompt = (profile: string) =>
-  `${profile}
+  `Eres un asistente que filtra ofertas de trabajo según un perfil profesional
+Analizar cuáles son las empresas más importantes en la región y darles prioridad según el siguiente perfil:
+${profile}
 
 Reglas fijas:
 - Si se viola un filtro duro del perfil, responde hardFilterViolated: true y score <= 30.
