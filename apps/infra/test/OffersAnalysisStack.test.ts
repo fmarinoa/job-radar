@@ -38,12 +38,12 @@ describe('OffersAnalysisStack', () => {
     t = Template.fromStack(analyzer);
   });
 
-  it('compone 1 tabla, 2 funciones, 1 regla, 2 alarmas y 2 identidades SES', () => {
+  it('compone 1 tabla, 2 funciones, 1 regla y 2 alarmas, sin identidades SES propias', () => {
     t.resourceCountIs('AWS::DynamoDB::Table', 1);
     t.resourceCountIs('AWS::Lambda::Function', 2);
     t.resourceCountIs('AWS::Events::Rule', 1);
     t.resourceCountIs('AWS::CloudWatch::Alarm', 2);
-    t.resourceCountIs('AWS::SES::EmailIdentity', 2);
+    t.resourceCountIs('AWS::SES::EmailIdentity', 0);
     t.resourceCountIs('AWS::Logs::LogGroup', 2);
   });
 
@@ -77,5 +77,24 @@ describe('OffersAnalysisStack', () => {
   it('la regla de análisis apunta al mailer', () =>
     t.hasResourceProperties('AWS::Events::Rule', {
       Targets: [Match.objectLike({ RetryPolicy: { MaximumRetryAttempts: 2 } })],
+    }));
+
+  it('ses:SendEmail sobre las identidades de OffersMailStack, por nombre', () =>
+    t.hasResourceProperties('AWS::IAM::Policy', {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Action: 'ses:SendEmail',
+            Resource: [
+              Match.objectLike({
+                'Fn::Join': ['', Match.arrayWith([':identity/mail.test.dev'])],
+              }),
+              Match.objectLike({
+                'Fn::Join': ['', Match.arrayWith([':identity/a@b.co'])],
+              }),
+            ],
+          }),
+        ]),
+      },
     }));
 });
