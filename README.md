@@ -1,6 +1,6 @@
 # offers-api
 
-Servidor HTTP con `node:http` (sin framework), empaquetado con esbuild en un único `dist/index.mjs` y desplegado con AWS CDK como Lambda Web Function.
+Servidor HTTP con `node:http` (sin framework), empaquetado con esbuild en un único `apps/backend/dist/index.mjs` y desplegado con AWS CDK como Lambda Web Function.
 
 ## Estructura
 
@@ -33,7 +33,8 @@ El servidor escucha en `AWS_LAMBDA_HTTP_ENDPOINT` (formato `host:port`) o `0.0.0
 | Script                      | Descripción                                     |
 | --------------------------- | ----------------------------------------------- |
 | `pnpm dev`                  | Servidor local con recarga                      |
-| `pnpm build`                | Bundle a `dist/index.mjs`                       |
+| `pnpm build:all`            | Bundle de backend, analyzer y mailer            |
+| `pnpm build:backend`        | Bundle a `apps/backend/dist/index.mjs`          |
 | `pnpm typecheck`            | `tsc --noEmit` en todos los paquetes            |
 | `pnpm test`                 | Tests (`node:test`) de backend e infra          |
 | `pnpm infra:synth`          | Synthesizes the CDK stack                       |
