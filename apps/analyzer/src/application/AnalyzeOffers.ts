@@ -54,6 +54,15 @@ export class AnalyzeOffers {
         const offer = batch[j];
         if (r.status === 'fulfilled') {
           analyzed.push({ offer, analysis: r.value });
+          const { score, verdict, hardFilterViolated } = r.value;
+          console.log({
+            message: 'offer analyzed',
+            offerId: offer.id,
+            title: offer.title,
+            score,
+            verdict,
+            hardFilterViolated,
+          });
         } else if (r.reason instanceof InvalidAnalysisError) {
           // Permanente: se marca para no reintentarla nunca.
           console.error(

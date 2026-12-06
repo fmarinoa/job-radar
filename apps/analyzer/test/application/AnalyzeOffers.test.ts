@@ -115,6 +115,40 @@ describe('AnalyzeOffers', () => {
     assert.ok(calls.includes('markAnalyzed:a,b,c'));
   });
 
+  it('loguea score, verdict y hardFilterViolated de cada oferta analizada', async () => {
+    const { usecase } = setup({ a: 90, b: 50 });
+    const log = console.log as unknown as ReturnType<typeof mock.fn>;
+
+    await usecase.run();
+
+    const logged = log.mock.calls
+      .map(
+        (c) =>
+          c.arguments[0] as {
+            message?: string;
+            offerId?: string;
+            score?: number;
+          },
+      )
+      .filter((a) => a?.message === 'offer analyzed');
+    assert.deepEqual(logged[0], {
+      message: 'offer analyzed',
+      offerId: 'a',
+      title: 't',
+      score: 90,
+      verdict: 'apply',
+      hardFilterViolated: false,
+    });
+    assert.deepEqual(
+      logged.map((l) => [l.offerId, l.score]),
+      [
+        ['a', 90],
+        ['b', 50],
+        ['c', 0],
+      ],
+    );
+  });
+
   it('calcula publishedFrom como inicio del dia en America/Lima', async () => {
     const { calls, usecase } = setup();
 
