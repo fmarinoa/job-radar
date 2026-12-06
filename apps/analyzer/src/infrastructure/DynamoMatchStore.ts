@@ -6,7 +6,7 @@ import {
   type BatchWriteCommandOutput,
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
-import type { OfferAnalysis } from '@offers-api/contracts';
+import type { OfferAnalysis } from '@job-radar/contracts';
 
 import type { MatchStore } from '../application/ports';
 import type { Match } from '../domain/Analysis';

@@ -1,13 +1,13 @@
-# offers-api
+# job-radar
 
 Servidor HTTP con `node:http` (sin framework), empaquetado con esbuild en un único `apps/backend/dist/index.mjs` y desplegado con AWS CDK como Lambda Web Function.
 
 ## Estructura
 
-| Carpeta         | Paquete               | Contenido                                 |
-| --------------- | --------------------- | ----------------------------------------- |
-| `apps/backend/` | `@offers-api/backend` | Servidor HTTP (dominio, servicios, repos) |
-| `apps/infra/`   | `@offers-api/infra`   | Stack AWS CDK (DynamoDB + Web Function)   |
+| Carpeta         | Paquete              | Contenido                                 |
+| --------------- | -------------------- | ----------------------------------------- |
+| `apps/backend/` | `@job-radar/backend` | Servidor HTTP (dominio, servicios, repos) |
+| `apps/infra/`   | `@job-radar/infra`   | Stack AWS CDK (DynamoDB + Web Function)   |
 
 La raíz comparte Biome, TypeScript (`tsconfig.base.json`), `@types/node` y husky (git hooks).
 
@@ -62,7 +62,7 @@ El servidor escucha en `AWS_LAMBDA_HTTP_ENDPOINT` (formato `host:port`) o `0.0.0
 | `FUNCTION_NAME`     | `hello-api-dev` |
 | `OFFERS_TABLE_NAME` | `Offers`        |
 
-Configura las credenciales de AWS y ejecuta `pnpm --filter @offers-api/infra exec cdk bootstrap` para la cuenta y región antes del primer despliegue. El stack provisiona DynamoDB y el Lambda Web Function; `pnpm infra:deploy` también compila el bundle.
+Configura las credenciales de AWS y ejecuta `pnpm --filter @job-radar/infra exec cdk bootstrap` para la cuenta y región antes del primer despliegue. El stack provisiona DynamoDB y el Lambda Web Function; `pnpm infra:deploy` también compila el bundle.
 
 ```bash
 FUNCTION_NAME=hello-api-prod pnpm deploy:lambda

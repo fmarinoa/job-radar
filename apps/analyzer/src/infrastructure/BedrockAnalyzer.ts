@@ -7,7 +7,7 @@ import {
   type Analysis,
   type Offer,
   schemaAnalysis,
-} from '@offers-api/contracts';
+} from '@job-radar/contracts';
 import { z } from 'zod';
 
 import type { OfferAnalyzer } from '../application/ports';

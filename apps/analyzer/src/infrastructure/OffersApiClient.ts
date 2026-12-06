@@ -3,7 +3,7 @@ import {
   type OfferUpdates,
   schemaOfferPage,
   schemaOfferUpdateResult,
-} from '@offers-api/contracts';
+} from '@job-radar/contracts';
 
 import type { FailedId, OffersSource } from '../application/ports';
 import { OffersApiError } from '../errors';

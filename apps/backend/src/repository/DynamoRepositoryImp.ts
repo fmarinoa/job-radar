@@ -13,7 +13,7 @@ import {
   type OfferPage,
   type OfferUpdateResult,
   yearMonthOf,
-} from '@offers-api/contracts';
+} from '@job-radar/contracts';
 import { DateTime } from 'luxon';
 
 import type { Offer } from '../domains/Offer';

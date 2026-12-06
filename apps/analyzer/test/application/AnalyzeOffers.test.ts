@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
-import type { Analysis, Offer } from '@offers-api/contracts';
+import type { Analysis, Offer } from '@job-radar/contracts';
 
 import { AnalyzeOffers } from '../../src/application/AnalyzeOffers';
 import type {

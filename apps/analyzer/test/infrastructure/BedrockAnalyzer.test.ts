@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { Offer } from '@offers-api/contracts';
+import type { Offer } from '@job-radar/contracts';
 import { ZodError } from 'zod';
 
 import { InvalidAnalysisError, ModelError } from '../../src/errors';

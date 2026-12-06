@@ -1,5 +1,5 @@
-import { schemaOfferUpdates } from '@offers-api/contracts';
-import { checkSchema } from '@offers-api/utils';
+import { schemaOfferUpdates } from '@job-radar/contracts';
+import { checkSchema } from '@job-radar/utils';
 
 import { BadRequestError } from '../errors';
 

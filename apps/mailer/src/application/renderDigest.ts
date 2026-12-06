@@ -1,4 +1,4 @@
-import { type AnalyzedOffer, APPLICATION_ZONE } from '@offers-api/contracts';
+import { type AnalyzedOffer, APPLICATION_ZONE } from '@job-radar/contracts';
 import { DateTime } from 'luxon';
 
 import { escapeHtml } from './escapeHtml';

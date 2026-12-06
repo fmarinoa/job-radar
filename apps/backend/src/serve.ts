@@ -4,7 +4,7 @@ import {
   schemaOfferUpdateResult,
   schemaOfferUpdates,
   schemaResponse,
-} from '@offers-api/contracts';
+} from '@job-radar/contracts';
 
 import { AWS_LAMBDA_HTTP_ENDPOINT } from '.';
 import { controller } from './controllers';
