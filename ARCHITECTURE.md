@@ -130,7 +130,7 @@ Para agregar un endpoint: implementa la lógica de negocio en `domains/`, agrega
 
 ## Testing
 
-Runner `node:test` + `tsx` (`node --import tsx --test "test/**/*.test.ts"`), sin dependencias extra. `pnpm test` en la raíz ejecuta todos los paquetes y corre en CI (`deploy.yml`) antes del build y el deploy.
+Runner `node:test` + `tsx` (`node --import tsx --test "test/**/*.test.ts"`), sin dependencias extra. `pnpm test` en la raíz ejecuta todos los paquetes y corre en CI: en cada PR a `main` (`ci.yml`, junto con `biome ci` y `pnpm typecheck`) y en `deploy.yml` antes del build y el deploy.
 
 - **Ubicación:** `test/` dentro de cada app, con la misma estructura que `src/` (backend) o `lib/` (infra), un `*.test.ts` por módulo. `test/tsconfig.json` extiende el del paquete e incluye el código fuente; `pnpm typecheck` lo revisa.
 - **Backend:** se prueban `repository/`, `services/`, `controllers/` y `middlewares/`. Se excluyen `serve.ts`, `index.ts` y `domains/`: las entidades se validan a través del service y el controller.
