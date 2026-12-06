@@ -18,5 +18,5 @@ Ver [ARCHITECTURE.md](ARCHITECTURE.md).
 - `verbatimModuleSyntax` activo: imports solo de tipos deben usar `import type`.
 - Imports relativos sin extensión (resueltos por esbuild/tsx, `module: preserve`).
 - Biome: comillas simples, 2 espacios, organize imports; `dist/` excluido.
-- Git hooks (husky, se activan con `pnpm install` vía `prepare`): `pre-commit` corre `biome check --staged` (lee el working tree, no el index); `pre-push` corre `pnpm typecheck` y `pnpm test`. Saltar con `--no-verify` solo en emergencia.
+- Git hooks (husky, se activan con `pnpm install` vía `prepare`): `pre-commit` corre `biome check --staged` (lee el working tree, no el index); `pre-push` corre `typecheck` y `test` solo en los paquetes cambiados desde `origin/main` y sus dependientes (`--filter "...[origin/main]"`; un cambio solo en archivos de la raíz no corre nada). El CI de la PR (`ci.yml`) corre lint, typecheck y test completos. Saltar con `--no-verify` solo en emergencia.
 - Commits: Ingles con el siguiente formato `<feat|fix|chore|etc...>(<scope>):<small description>`
