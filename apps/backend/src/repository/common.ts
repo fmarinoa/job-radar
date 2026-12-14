@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 import { Offer } from '../domains/Offer';
 
@@ -6,7 +6,8 @@ export const marshalOffer = (offer: Offer) => {
   const { publishedHowLongHours, ...rest } = offer;
   return {
     ...rest,
-    id: randomUUID(),
+    // same link -> same id, so a repeated offer is not stored twice
+    id: createHash('sha256').update(offer.link).digest('hex'),
     creationDate: Date.now(),
     analyzed: false,
   };

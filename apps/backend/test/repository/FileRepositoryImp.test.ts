@@ -13,7 +13,7 @@ const offer = (publishedDate: number) =>
   new Offer({
     title: 't',
     description: 'd',
-    link: 'https://x.com/o',
+    link: `https://x.com/o/${publishedDate}`,
     location: 'Lima',
     publishedDate,
     publishedMonth: 202601,
@@ -37,9 +37,20 @@ describe('FileRepositoryImp', () => {
     });
   });
 
+  it('createOffers no guarda dos veces el mismo link', async () => {
+    await repo.createOffers([offer(1)]);
+    const created = await repo.createOffers([offer(1), offer(1), offer(2)]);
+    assert.deepEqual(
+      created.map((o) => o.publishedDate),
+      [2],
+    );
+    const { items } = await repo.getOffers(new OfferFilter({ limit: 5 }));
+    assert.equal(items.length, 2);
+  });
+
   it('createOffers asigna id y creationDate y persiste', async () => {
     const [created] = await repo.createOffers([offer(1)]);
-    assert.match(created.id, /^[0-9a-f-]{36}$/);
+    assert.match(created.id, /^[0-9a-f]{64}$/);
     assert.equal(typeof created.creationDate, 'number');
     const { items } = await repo.getOffers(new OfferFilter({ limit: 5 }));
     assert.equal(items[0].id, created.id);

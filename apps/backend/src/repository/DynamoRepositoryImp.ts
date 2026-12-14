@@ -1,10 +1,7 @@
-import { setTimeout } from 'node:timers/promises';
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import {
-  BatchWriteCommand,
-  type BatchWriteCommandInput,
-  type BatchWriteCommandOutput,
   type DynamoDBDocumentClient,
+  PutCommand,
   QueryCommand,
   type QueryCommandOutput,
   UpdateCommand,
@@ -34,25 +31,33 @@ interface DynamoRepositoryImpProps {
 export class DynamoRepositoryImp implements DbRepository {
   constructor(private readonly props: DynamoRepositoryImpProps) {}
 
+  // BatchWrite does not accept ConditionExpression: one conditional Put per offer
   async createOffers(offers: Offer[]): Promise<Offer[]> {
     const { tableName, client } = this.props;
-    const createdOffers = offers.map((o) => marshalOffer(o));
-    let pending: BatchWriteCommandInput['RequestItems'] = {
-      [tableName as string]: createdOffers.map((item) => ({
-        PutRequest: { Item: item },
-      })),
-    };
-
-    // ponytail: no retry cap, add one if throttling persists
-    for (let attempt = 0; pending && Object.keys(pending).length; attempt++) {
-      if (attempt) await setTimeout(2 ** attempt * 50);
-      const { UnprocessedItems }: BatchWriteCommandOutput = await client.send(
-        new BatchWriteCommand({ RequestItems: pending }),
-      );
-      pending = UnprocessedItems;
-    }
-
-    return createdOffers.map((item) => unmarshalOffer(item));
+    const created = await Promise.all(
+      offers.map((o) => {
+        const item = marshalOffer(o);
+        return client
+          .send(
+            new PutCommand({
+              TableName: tableName,
+              Item: item,
+              ConditionExpression: 'attribute_not_exists(id)',
+            }),
+          )
+          .then(
+            () => item,
+            (error) => {
+              // already stored: skip it, do not overwrite analyzed
+              if (error instanceof ConditionalCheckFailedException) return;
+              throw error;
+            },
+          );
+      }),
+    );
+    return created
+      .filter((item) => item !== undefined)
+      .map((item) => unmarshalOffer(item));
   }
 
   async updateAnalyzed(items: OfferAnalyzed[]): Promise<OfferUpdateResult> {
