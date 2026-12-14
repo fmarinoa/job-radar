@@ -23,7 +23,14 @@ export class FileRepositoryImp implements DbRepository {
 
   createOffers(offers: Offer[]): Promise<Offer[]> {
     return this.runExclusive(async () => {
-      const createdOffers = offers.map((o) => marshalOffer(o)) as Offer[];
+      const fresh = new Map(
+        offers.map((o) => {
+          const item = marshalOffer(o) as Offer;
+          return [item.id, item];
+        }),
+      );
+      for (const { id } of await this.readOffers()) fresh.delete(id);
+      const createdOffers = [...fresh.values()];
       if (!createdOffers.length) return [];
       await mkdir(dirname(this.filePath), { recursive: true });
       await appendFile(

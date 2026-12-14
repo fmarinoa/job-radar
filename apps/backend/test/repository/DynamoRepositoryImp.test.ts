@@ -16,7 +16,7 @@ const item = (id: string) => ({
   id,
   title: 't',
   description: 'd',
-  link: 'https://x.com/o',
+  link: `https://x.com/o/${id}`,
   location: 'Lima',
   publishedDate: 1,
   publishedMonth: 202601,
@@ -56,8 +56,8 @@ describe('DynamoRepositoryImp', () => {
   afterEach(() => mock.timers.reset());
 
   describe('createOffers', () => {
-    it('envia un BatchWrite con un PutRequest por oferta', async () => {
-      const { repo, sent } = setup({});
+    it('envia un Put condicional por oferta', async () => {
+      const { repo, sent } = setup();
       const offers = [
         new Offer({ ...item('x'), publishedHowLongHours: 3 }),
         new Offer({ ...item('y'), publishedHowLongHours: 5 }),
@@ -65,32 +65,47 @@ describe('DynamoRepositoryImp', () => {
 
       const created = await repo.createOffers(offers);
 
-      assert.equal(sent.length, 1);
-      assert.equal(sent[0].constructor.name, 'BatchWriteCommand');
-      const requests = sent[0].input.RequestItems[TABLE];
-      assert.equal(requests.length, 2);
-      for (const { PutRequest } of requests) {
-        assert.equal(Object.keys(PutRequest).join(), 'Item');
-        assert.match(PutRequest.Item.id, /^[0-9a-f-]{36}$/);
-        assert.equal(PutRequest.Item.creationDate, Date.now());
-        assert.equal('publishedHowLongHours' in PutRequest.Item, false);
+      assert.equal(sent.length, 2);
+      for (const cmd of sent) {
+        const { input } = cmd;
+        assert.equal(cmd.constructor.name, 'PutCommand');
+        assert.equal(input.TableName, TABLE);
+        assert.equal(input.ConditionExpression, 'attribute_not_exists(id)');
+        assert.match(input.Item.id, /^[0-9a-f]{64}$/);
+        assert.equal(input.Item.creationDate, Date.now());
+        assert.equal('publishedHowLongHours' in input.Item, false);
       }
       assert.deepEqual(
         created.map((o) => o.id),
-        requests.map(
-          (r: { PutRequest: { Item: { id: string } } }) => r.PutRequest.Item.id,
-        ),
+        sent.map((c) => c.input.Item.id),
       );
     });
 
-    it('reintenta solo los UnprocessedItems', async () => {
-      const unprocessed = { [TABLE]: [{ PutRequest: { Item: item('z') } }] };
-      const { repo, sent } = setup({ UnprocessedItems: unprocessed }, {});
+    it('omite las ofertas que ya existen y relanza otros errores', async () => {
+      const failWith = (error: Error) =>
+        new DynamoRepositoryImp({
+          tableName: TABLE,
+          client: {
+            send: async (cmd: Command) => {
+              if (cmd.input.Item.link.endsWith('/dup')) throw error;
+              return {};
+            },
+          } as unknown as DynamoDBDocumentClient,
+        });
+      const offers = [new Offer(item('new')), new Offer(item('dup'))];
 
-      await repo.createOffers([new Offer(item('x'))]);
+      const created = await failWith(
+        new ConditionalCheckFailedException({ message: 'x', $metadata: {} }),
+      ).createOffers(offers);
+      assert.deepEqual(
+        created.map((o) => o.link),
+        ['https://x.com/o/new'],
+      );
 
-      assert.equal(sent.length, 2);
-      assert.deepEqual(sent[1].input.RequestItems, unprocessed);
+      await assert.rejects(
+        failWith(new Error('boom')).createOffers(offers),
+        /boom/,
+      );
     });
   });
 
